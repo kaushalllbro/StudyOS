@@ -1,0 +1,2798 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StudyOS — Board Exam Operating System</title>
+    <!-- Fonts, Material Symbols, Tailwind base -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    
+    <!-- Tailwind Play CDN for Local file:// protocol support -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              'bg-base': 'var(--bg-color)',
+              'card-base': 'var(--card-bg)',
+              'border-base': 'var(--card-border)',
+              'text-base': 'var(--text-primary)',
+              'accent-base': 'var(--accent-color)',
+            },
+            fontFamily: {
+              display: ['Space Grotesk', 'Inter', 'sans-serif'],
+            }
+          }
+        }
+      }
+    </script>
+
+    <style>
+      @import "tailwindcss";
+
+      @theme {
+        --color-bg-base: var(--bg-color);
+        --color-card-base: var(--card-bg);
+        --color-border-base: var(--card-border);
+        --color-text-base: var(--text-primary);
+        --color-accent-base: var(--accent-color);
+        --font-display: "Space Grotesk", var(--font-sans);
+      }
+
+      :root {
+        --bg-color: #0b0b0f;
+        --card-bg: rgba(20, 20, 25, 0.45);
+        --card-border: rgba(255, 255, 255, 0.08);
+        --text-primary: #f4f4f6;
+        --accent-color: #4f46e5;
+        --accent-rgb: 79, 70, 229;
+        --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      }
+
+      .theme-light {
+        --bg-color: #f3f3f7;
+        --card-bg: rgba(255, 255, 255, 0.45);
+        --card-border: rgba(0, 0, 0, 0.06);
+        --text-primary: #0f0f15;
+        --accent-color: #4f46e5;
+        --accent-rgb: 79, 70, 229;
+      }
+
+      .theme-oled {
+        --bg-color: #000000;
+        --card-bg: rgba(10, 10, 10, 0.85);
+        --card-border: rgba(255, 255, 255, 0.05);
+        --text-primary: #ffffff;
+        --accent-color: #4f46e5;
+        --accent-rgb: 79, 70, 229;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        transition: background-color 0.3s ease, color 0.3s ease;
+        overflow-x: hidden;
+      }
+
+      /* Glassmorphism Styles */
+      .glass-panel {
+        background: var(--card-bg);
+        backdrop-filter: blur(24px) saturate(160%);
+        -webkit-backdrop-filter: blur(24px) saturate(160%);
+        border: 1px solid var(--card-border);
+        box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.3);
+        border-radius: 24px;
+      }
+
+      .theme-light .glass-panel {
+        box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.05);
+      }
+
+      .glass-card {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.04), 0 4px 16px rgba(0, 0, 0, 0.15);
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 16px;
+      }
+
+      .theme-light .glass-card {
+        background: rgba(255, 255, 255, 0.5);
+        border: 1px solid rgba(0, 0, 0, 0.04);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 4px 16px rgba(0, 0, 0, 0.02);
+      }
+
+      .theme-oled .glass-card {
+        background: rgba(10, 10, 10, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.04);
+      }
+
+      .glass-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--accent-color);
+        background: rgba(255, 255, 255, 0.05);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
+      }
+
+      .theme-light .glass-card:hover {
+        background: rgba(255, 255, 255, 0.65);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.04);
+      }
+
+      /* Glass-style Navigation Buttons */
+      .nav-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        color: rgba(255, 255, 255, 0.5);
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .theme-light .nav-btn {
+        color: rgba(15, 15, 21, 0.6);
+      }
+
+      .nav-btn:hover {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      .theme-light .nav-btn:hover {
+        color: #0f0f15;
+        background: rgba(0, 0, 0, 0.03);
+      }
+
+      .nav-btn.active {
+        background: rgba(255, 255, 255, 0.1) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        color: #ffffff !important;
+      }
+
+      .theme-light .nav-btn.active {
+        background: rgba(0, 0, 0, 0.05) !important;
+        border: 1px solid rgba(0, 0, 0, 0.04) !important;
+        color: #0f0f15 !important;
+      }
+
+      /* Custom Input Frosted Styling */
+      input[type="text"], input[type="number"], select, textarea {
+        background: rgba(255, 255, 255, 0.03) !important;
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        color: var(--text-primary) !important;
+        transition: all 0.2s ease !important;
+        border-radius: 12px !important;
+      }
+
+      .theme-light input[type="text"], .theme-light input[type="number"], .theme-light select, .theme-light textarea {
+        background: rgba(255, 255, 255, 0.65) !important;
+        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+      }
+
+      input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+        border-color: var(--accent-color) !important;
+        box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2) !important;
+        background: rgba(255, 255, 255, 0.05) !important;
+      }
+
+      /* Custom Scrollbars */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: var(--card-border);
+        border-radius: 999px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--accent-color);
+      }
+
+      /* Progress Rings */
+      .progress-ring-circle {
+        transition: stroke-dashoffset 0.35s;
+        transform: rotate(-90deg);
+        transform-origin: 50% 50%;
+      }
+
+      /* Animations */
+      @keyframes pulse-slow {
+        0%, 100% { opacity: 0.9; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(1.05); }
+      }
+
+      .animate-pulse-slow {
+        animation: pulse-slow 8s infinite ease-in-out;
+      }
+
+      /* Custom sound wave elements */
+      .sound-bar {
+        display: inline-block;
+        width: 3px;
+        height: 15px;
+        background-color: var(--accent-color);
+        margin: 0 1px;
+        animation: bounce-wave 0.8s infinite alternate;
+      }
+
+      .sound-bar:nth-child(2) { animation-delay: 0.2s; }
+      .sound-bar:nth-child(3) { animation-delay: 0.4s; }
+
+      @keyframes bounce-wave {
+        from { height: 4px; }
+        to { height: 20px; }
+      }
+
+      /* Markdown styling inside Notes */
+      .notes-markdown h1 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-top: 1rem;
+        margin-bottom: 0.5rem;
+        border-bottom: 1px solid var(--card-border);
+        padding-bottom: 0.25rem;
+      }
+
+      .notes-markdown h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-top: 0.75rem;
+        margin-bottom: 0.4rem;
+      }
+
+      .notes-markdown p {
+        margin-bottom: 0.75rem;
+        line-height: 1.5;
+      }
+
+      .notes-markdown ul {
+        list-style-type: disc;
+        padding-left: 1.25rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .notes-markdown blockquote {
+        border-left: 4px solid var(--accent-color);
+        padding-left: 0.75rem;
+        color: #a1a1aa;
+        font-style: italic;
+        margin: 0.75rem 0;
+      }
+
+      .notes-markdown code {
+        font-family: monospace;
+        background: rgba(39, 39, 42, 0.5);
+        padding: 0.125rem 0.25rem;
+        border-radius: 4px;
+        font-size: 0.875rem;
+      }
+
+      .notes-markdown pre {
+        background: #121214;
+        padding: 0.75rem;
+        border-radius: 6px;
+        overflow-x: auto;
+        margin: 0.75rem 0;
+      }
+
+      .notes-markdown pre code {
+        background: transparent;
+        padding: 0;
+      }
+
+      /* Sound play indicator animations */
+      .sound-playing .sound-bar {
+        animation-play-state: running;
+      }
+
+      .sound-paused .sound-bar {
+        animation-play-state: paused;
+      }
+    </style>
+  </head>
+  <body class="bg-bg-base text-text-base antialiased min-h-screen relative overflow-x-hidden">
+
+    <!-- Ambient Glowing Backdrops for Frosted Glass Refraction -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+      <div class="absolute -top-[15%] -left-[10%] w-[55%] h-[55%] rounded-full bg-indigo-500/10 blur-[130px] animate-pulse-slow"></div>
+      <div class="absolute top-[20%] right-[-15%] w-[45%] h-[45%] rounded-full bg-purple-500/8 blur-[120px]"></div>
+      <div class="absolute bottom-[-10%] left-[20%] w-[50%] h-[50%] rounded-full bg-emerald-500/8 blur-[140px] animate-pulse-slow"></div>
+    </div>
+
+    <!-- Global App Shell -->
+    <div id="app-shell" class="flex flex-col md:flex-row min-h-screen overflow-hidden relative z-10">
+      
+      <!-- DESKTOP SIDEBAR -->
+      <aside id="desktop-sidebar" class="hidden md:flex flex-col w-64 glass-panel border-r border-border-base p-5 gap-6 shrink-0 z-30">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-accent-base flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+            <span class="material-symbols-outlined font-bold">terminal</span>
+          </div>
+          <div>
+            <h1 class="font-display font-bold text-lg tracking-tight">StudyOS</h1>
+            <p class="text-xs text-zinc-500 font-mono">v1.2.0 — OFFLINE</p>
+          </div>
+        </div>
+
+        <!-- Level and Points Header -->
+        <div class="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800">
+          <div class="flex justify-between items-center text-xs font-mono">
+            <span id="user-level-badge" class="text-zinc-400 font-medium">Beginner</span>
+            <span class="text-accent-base font-bold" id="user-points-badge">0 SP</span>
+          </div>
+          <div class="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden">
+            <div id="user-level-progress" class="bg-accent-base h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between items-center text-[10px] text-zinc-500 font-mono">
+            <span>Next Rank</span>
+            <span id="next-rank-xp">100 SP</span>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="flex flex-col gap-1 grow">
+          <button data-tab="dashboard" class="nav-btn active flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left w-full cursor-pointer hover:bg-zinc-800/40">
+            <span class="material-symbols-outlined text-zinc-400">dashboard</span>
+            <span>Dashboard</span>
+          </button>
+          <button data-tab="timer" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left w-full cursor-pointer hover:bg-zinc-800/40">
+            <span class="material-symbols-outlined text-zinc-400">timer</span>
+            <span>Timer & Focus</span>
+          </button>
+          <button data-tab="planner" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left w-full cursor-pointer hover:bg-zinc-800/40">
+            <span class="material-symbols-outlined text-zinc-400">calendar_month</span>
+            <span>Planner & Syllabus</span>
+          </button>
+          <button data-tab="discipline" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left w-full cursor-pointer hover:bg-zinc-800/40">
+            <span class="material-symbols-outlined text-zinc-400">checklist</span>
+            <span>Discipline Hub</span>
+          </button>
+          <button data-tab="material" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left w-full cursor-pointer hover:bg-zinc-800/40">
+            <span class="material-symbols-outlined text-zinc-400">library_books</span>
+            <span>Study Material</span>
+          </button>
+          <button data-tab="analytics" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left w-full cursor-pointer hover:bg-zinc-800/40">
+            <span class="material-symbols-outlined text-zinc-400">leaderboard</span>
+            <span>Analytics & Predictor</span>
+          </button>
+          <button data-tab="ai" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left w-full cursor-pointer hover:bg-zinc-800/40 text-indigo-300">
+            <span class="material-symbols-outlined text-indigo-400">psychology</span>
+            <span>AI Assistant</span>
+          </button>
+          <button data-tab="settings" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left w-full cursor-pointer hover:bg-zinc-800/40">
+            <span class="material-symbols-outlined text-zinc-400">settings</span>
+            <span>Settings</span>
+          </button>
+        </nav>
+
+        <!-- Streaks Sidebar Panel -->
+        <div class="flex items-center gap-3 p-3 rounded-xl bg-zinc-900/40 border border-zinc-800/50 text-xs font-mono">
+          <span class="material-symbols-outlined text-yellow-500">local_fire_department</span>
+          <div class="flex-1">
+            <div class="font-bold text-zinc-200"><span id="sidebar-streak-days">0</span> Day Streak</div>
+            <div class="text-[10px] text-zinc-500">Goal: 4+ hrs/day</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MOBILE HEADER -->
+      <header id="mobile-header" class="flex md:hidden items-center justify-between px-5 py-4 border-b border-border-base glass-panel sticky top-0 z-40 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-accent-base flex items-center justify-center text-white">
+            <span class="material-symbols-outlined text-base">terminal</span>
+          </div>
+          <h1 class="font-display font-bold text-base tracking-tight">StudyOS</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1 bg-zinc-900/80 px-2 py-0.5 rounded-full border border-zinc-800 text-xs font-mono">
+            <span class="material-symbols-outlined text-yellow-500 text-xs">local_fire_department</span>
+            <span id="mobile-streak-days">0</span>
+          </div>
+          <div class="bg-accent-base/10 text-accent-base px-2 py-0.5 rounded-full border border-accent-base/20 text-xs font-bold font-mono">
+            <span id="mobile-points">0 SP</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTAINER -->
+      <main id="main-content" class="flex-1 overflow-y-auto px-4 py-6 md:p-8 lg:p-10 pb-24 md:pb-8 flex flex-col gap-6 max-w-7xl mx-auto w-full">
+        
+        <!-- TOP STATE BAR -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-800/60 pb-5 shrink-0">
+          <div>
+            <h2 id="top-greeting" class="font-display font-bold text-2xl md:text-3xl text-zinc-100 tracking-tight">Focus on Today</h2>
+            <div class="flex items-center gap-2 mt-1 font-mono text-xs text-zinc-400">
+              <span id="top-datetime">Saturday, July 11, 2026</span>
+              <span class="text-zinc-600">•</span>
+              <span id="top-prediction" class="text-emerald-400">Board Prediction: 92.4%</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 max-w-sm w-full sm:w-auto">
+            <div class="relative flex-1 sm:w-64">
+              <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-lg">search</span>
+              <input type="text" id="global-search-input" placeholder="Search everything..." class="w-full pl-10 pr-4 py-2 bg-zinc-900/60 rounded-xl border border-zinc-800 text-sm focus:outline-none focus:border-accent-base text-zinc-200 transition-all font-sans" />
+            </div>
+            <button id="global-search-btn" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl border border-zinc-700 text-sm text-zinc-300 font-medium transition-all cursor-pointer">
+              Go
+            </button>
+          </div>
+        </div>
+
+        <!-- SEARCH RESULTS PANEL -->
+        <div id="search-results-section" class="hidden glass-panel rounded-2xl p-6 border border-zinc-700/50 flex flex-col gap-4">
+          <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-accent-base">search_check</span>
+              <h3 class="font-bold text-zinc-100">Search Results</h3>
+            </div>
+            <button id="close-search-btn" class="p-1 hover:bg-zinc-800 rounded-lg text-zinc-400 hover:text-zinc-200 cursor-pointer">
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </div>
+          <div id="search-results-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-96 overflow-y-auto">
+            <p class="text-zinc-500 text-sm italic col-span-2 text-center py-4">No keywords entered</p>
+          </div>
+        </div>
+
+        <!-- APP TABS CONTAINER -->
+        <div id="active-tab-views" class="flex-grow">
+          
+          <!-- TAB 1: DASHBOARD -->
+          <div id="tab-dashboard" class="tab-view flex flex-col gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              
+              <!-- Countdown Display -->
+              <div class="lg:col-span-2 glass-panel p-6 rounded-2xl flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-900/80 to-indigo-950/20 border border-zinc-800">
+                <div class="flex justify-between items-start z-10">
+                  <div>
+                    <span class="text-[10px] tracking-widest uppercase font-bold text-indigo-400 font-mono">Countdown Mission</span>
+                    <h3 class="text-xl font-display font-bold text-zinc-100 mt-1" id="board-countdown-title">Board Exams</h3>
+                  </div>
+                  <button id="edit-countdown-btn" class="p-2 bg-zinc-800/80 hover:bg-zinc-700/80 rounded-xl text-zinc-400 hover:text-zinc-200 border border-zinc-700/30 transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">edit</span>
+                  </button>
+                </div>
+                <div class="my-8 flex justify-center lg:justify-start items-center gap-4 md:gap-6 z-10" id="live-countdown-container">
+                  <div class="flex flex-col items-center">
+                    <span class="font-mono text-4xl md:text-5xl font-bold tracking-tight text-white" id="cd-days">00</span>
+                    <span class="text-[10px] text-zinc-500 uppercase mt-1 font-mono">Days</span>
+                  </div>
+                  <span class="font-mono text-3xl font-light text-zinc-700">:</span>
+                  <div class="flex flex-col items-center">
+                    <span class="font-mono text-4xl md:text-5xl font-bold tracking-tight text-white" id="cd-hours">00</span>
+                    <span class="text-[10px] text-zinc-500 uppercase mt-1 font-mono">Hours</span>
+                  </div>
+                  <span class="font-mono text-3xl font-light text-zinc-700">:</span>
+                  <div class="flex flex-col items-center">
+                    <span class="font-mono text-4xl md:text-5xl font-bold tracking-tight text-white" id="cd-mins">00</span>
+                    <span class="text-[10px] text-zinc-500 uppercase mt-1 font-mono">Mins</span>
+                  </div>
+                  <span class="font-mono text-3xl font-light text-zinc-700">:</span>
+                  <div class="flex flex-col items-center">
+                    <span class="font-mono text-4xl md:text-5xl font-bold tracking-tight text-accent-base" id="cd-secs">00</span>
+                    <span class="text-[10px] text-zinc-500 uppercase mt-1 font-mono">Secs</span>
+                  </div>
+                </div>
+                <p class="text-xs text-zinc-500 font-mono z-10" id="cd-target-info">Target Date: October 30, 2026</p>
+                <div class="absolute -right-20 -bottom-20 w-64 h-64 bg-accent-base/5 rounded-full blur-3xl"></div>
+              </div>
+
+              <!-- Today's Goal Completion Circle -->
+              <div class="glass-panel p-6 rounded-2xl flex flex-col items-center justify-between border border-zinc-800 text-center">
+                <div class="w-full text-left">
+                  <span class="text-[10px] tracking-widest uppercase font-bold text-green-400 font-mono">Today's Goal Progress</span>
+                  <h3 class="text-base font-bold text-zinc-200 mt-1">Discipline Deficit</h3>
+                </div>
+                <div class="relative w-36 h-36 my-4 flex items-center justify-center">
+                  <svg class="w-full h-full transform -rotate-90">
+                    <circle cx="72" cy="72" r="62" stroke="rgba(39, 39, 42, 0.4)" stroke-width="8" fill="transparent"></circle>
+                    <circle id="goal-progress-circle" cx="72" cy="72" r="62" stroke="var(--accent-color)" stroke-width="8" fill="transparent" stroke-dasharray="390" stroke-dashoffset="390" class="progress-ring-circle" stroke-linecap="round"></circle>
+                  </svg>
+                  <div class="absolute flex flex-col items-center">
+                    <span class="font-mono text-2xl font-bold text-white" id="goal-progress-percent">0%</span>
+                    <span class="text-[10px] text-zinc-500 uppercase font-mono" id="goal-progress-ratio">0h / 4h</span>
+                  </div>
+                </div>
+                <div class="text-xs font-mono text-zinc-400" id="goal-status-text">
+                  Complete 4.0 more hours today to lock streak
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Today's Timeline and Quick Streaks -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              
+              <!-- Timeline Section -->
+              <div class="lg:col-span-2 glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                  <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-accent-base">schedule</span>
+                    <h3 class="font-bold text-zinc-200">Today's Schedule Timeline</h3>
+                  </div>
+                  <button id="add-timeline-item-btn" class="text-xs flex items-center gap-1.5 px-3 py-1.5 bg-accent-base/10 text-accent-base hover:bg-accent-base/20 rounded-lg font-semibold transition-all border border-accent-base/20 cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">add</span>
+                    <span>Plan Slot</span>
+                  </button>
+                </div>
+                <div class="flex flex-col gap-3 max-h-96 overflow-y-auto pr-1" id="today-timeline-container">
+                  <!-- Injected via app.js -->
+                </div>
+              </div>
+
+              <!-- Streaks & Badges Box -->
+              <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+                <h3 class="font-bold text-zinc-200 border-b border-zinc-800 pb-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-yellow-500">military_tech</span>
+                  <span>Active Streaks & Badges</span>
+                </h3>
+                <div class="flex flex-col gap-3">
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs font-mono">
+                    <span class="text-zinc-400 flex items-center gap-2">
+                      <span class="material-symbols-outlined text-orange-400 text-base">local_fire_department</span>
+                      <span>Study Streak</span>
+                    </span>
+                    <span class="font-bold text-white" id="streak-study-val">0 Days</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs font-mono">
+                    <span class="text-zinc-400 flex items-center gap-2">
+                      <span class="material-symbols-outlined text-indigo-400 text-base">cached</span>
+                      <span>Revision Streak</span>
+                    </span>
+                    <span class="font-bold text-white" id="streak-revision-val">0 Days</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs font-mono">
+                    <span class="text-zinc-400 flex items-center gap-2">
+                      <span class="material-symbols-outlined text-green-400 text-base">calendar_view_week</span>
+                      <span>Weekly Goal met</span>
+                    </span>
+                    <span class="font-bold text-white" id="streak-weekly-val">0 Weeks</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs font-mono">
+                    <span class="text-zinc-400 flex items-center gap-2">
+                      <span class="material-symbols-outlined text-yellow-400 text-base">trophy</span>
+                      <span>Best Streak Record</span>
+                    </span>
+                    <span class="font-bold text-yellow-400" id="streak-best-val">0 Days</span>
+                  </div>
+                </div>
+                <!-- Achievements list previews -->
+                <div class="flex flex-wrap gap-2 mt-2" id="achievements-mini-badge-container">
+                  <!-- Mini badge achievements icons injected here -->
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- TAB 2: TIMER & FOCUS -->
+          <div id="tab-timer" class="tab-view hidden flex flex-col gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              
+              <!-- Left Side: Interactive Timer Controls -->
+              <div class="lg:col-span-2 glass-panel p-6 md:p-8 rounded-2xl border border-zinc-800 flex flex-col items-center justify-center text-center gap-6 relative overflow-hidden">
+                <span class="text-[10px] tracking-widest uppercase font-bold text-accent-base font-mono absolute top-6 left-6" id="timer-session-label">STUDY CLOCK</span>
+                
+                <div class="flex flex-col gap-1.5 mt-8">
+                  <h3 class="text-3xl font-display font-bold text-white tracking-tight" id="timer-active-subject">Ready to Study</h3>
+                  <p class="text-xs text-zinc-500 font-mono" id="timer-active-goal">Select a subject and task goal to begin</p>
+                </div>
+
+                <div class="font-mono text-7xl md:text-8xl font-bold tracking-tighter text-zinc-100 my-4" id="timer-clock-text">
+                  25:00
+                </div>
+
+                <!-- Session Progress Bar -->
+                <div class="w-full max-w-md bg-zinc-800/80 h-2 rounded-full overflow-hidden mb-2">
+                  <div id="timer-progress-bar" class="bg-accent-base h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <div class="flex items-center justify-center gap-4 mb-4">
+                  <button id="timer-start-btn" class="px-8 py-3.5 bg-accent-base hover:bg-indigo-700/90 text-white rounded-xl text-sm font-bold tracking-wide shadow-lg shadow-indigo-500/20 cursor-pointer flex items-center gap-2 active:scale-95 transition-all">
+                    <span class="material-symbols-outlined text-lg">play_arrow</span>
+                    <span>Start Session</span>
+                  </button>
+                  <button id="timer-pause-btn" class="hidden px-6 py-3.5 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-sm font-bold text-zinc-300 border border-zinc-700 cursor-pointer flex items-center gap-2 active:scale-95 transition-all">
+                    <span class="material-symbols-outlined text-lg">pause</span>
+                    <span>Pause</span>
+                  </button>
+                  <button id="timer-stop-btn" class="hidden px-6 py-3.5 bg-red-950/40 hover:bg-red-950/60 text-red-400 rounded-xl text-sm font-bold border border-red-900/40 cursor-pointer flex items-center gap-2 active:scale-95 transition-all">
+                    <span class="material-symbols-outlined text-lg">stop</span>
+                    <span>Stop</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center justify-center gap-2.5">
+                  <button id="enter-focus-btn" class="px-4 py-2 bg-zinc-900/80 hover:bg-zinc-800 rounded-xl border border-zinc-800 hover:border-zinc-700 text-xs font-mono text-zinc-400 flex items-center gap-1.5 transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">fullscreen</span>
+                    <span>Launch Clean Focus Mode</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Right Side: Configurer for Session -->
+              <div class="flex flex-col gap-6">
+                <!-- Selectors and parameters -->
+                <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+                  <h3 class="font-bold text-zinc-200 border-b border-zinc-800 pb-3 text-sm flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-zinc-400 text-base">tune</span>
+                    <span>Session Configuration</span>
+                  </h3>
+                  <div class="flex flex-col gap-3 text-sm">
+                    <div class="flex flex-col gap-1.5">
+                      <label class="text-xs font-mono text-zinc-400">Target Subject</label>
+                      <select id="timer-subject-select" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-zinc-200 focus:outline-none focus:border-accent-base">
+                        <!-- Populated by subjects list -->
+                      </select>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                      <label class="text-xs font-mono text-zinc-400">Session Objective / Task</label>
+                      <input type="text" id="timer-goal-input" placeholder="e.g., Solve Physics Practice Set 2" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-zinc-200 focus:outline-none focus:border-accent-base" />
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                      <label class="text-xs font-mono text-zinc-400 font-bold">Timer Mode Selection</label>
+                      <div class="grid grid-cols-2 gap-2" id="timer-mode-presets">
+                        <button class="mode-preset-btn active px-3 py-2 bg-zinc-900 hover:bg-zinc-800 rounded-xl border border-zinc-800 hover:border-zinc-700 text-xs font-mono text-zinc-300 transition-all cursor-pointer" data-mode="pomo25">
+                          Pomo 25/5
+                        </button>
+                        <button class="mode-preset-btn px-3 py-2 bg-zinc-900 hover:bg-zinc-800 rounded-xl border border-zinc-800 hover:border-zinc-700 text-xs font-mono text-zinc-300 transition-all cursor-pointer" data-mode="pomo50">
+                          Pomo 50/10
+                        </button>
+                        <button class="mode-preset-btn px-3 py-2 bg-zinc-900 hover:bg-zinc-800 rounded-xl border border-zinc-800 hover:border-zinc-700 text-xs font-mono text-zinc-300 transition-all cursor-pointer" data-mode="stopwatch">
+                          Stopwatch
+                        </button>
+                        <button class="mode-preset-btn px-3 py-2 bg-zinc-900 hover:bg-zinc-800 rounded-xl border border-zinc-800 hover:border-zinc-700 text-xs font-mono text-zinc-300 transition-all cursor-pointer" data-mode="custom">
+                          Custom
+                        </button>
+                      </div>
+                    </div>
+                    <!-- Custom Duration field (hidden by default) -->
+                    <div id="custom-duration-box" class="hidden flex-col gap-1.5">
+                      <label class="text-xs font-mono text-zinc-400">Custom Duration (Minutes)</label>
+                      <input type="number" id="timer-custom-minutes" value="45" min="1" max="180" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-zinc-200 focus:outline-none focus:border-accent-base" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Session Sound player indicator -->
+                <div class="glass-panel p-4 rounded-2xl border border-zinc-800 flex items-center justify-between text-xs font-mono">
+                  <div class="flex items-center gap-3">
+                    <div class="sound-playing flex items-center justify-center">
+                      <span class="sound-bar"></span>
+                      <span class="sound-bar"></span>
+                      <span class="sound-bar"></span>
+                    </div>
+                    <div>
+                      <div class="font-bold text-zinc-200">Study Sound Effects</div>
+                      <div class="text-[10px] text-zinc-500">Synthesized chimes online</div>
+                    </div>
+                  </div>
+                  <button id="toggle-sound-btn" class="px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-xl text-[10px] font-bold text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 cursor-pointer">
+                    MUTE SOUND
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- TAB 3: PLANNER & SYLLABUS -->
+          <div id="tab-planner" class="tab-view hidden flex flex-col gap-6">
+            
+            <!-- Syllabus Management Section -->
+            <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-5">
+              <div class="flex justify-between items-center border-b border-zinc-800 pb-3 flex-wrap gap-3">
+                <div>
+                  <span class="text-[10px] tracking-widest uppercase font-bold text-indigo-400 font-mono">Syllabus Curriculum</span>
+                  <h3 class="text-lg font-bold text-zinc-200">Subject List & Complete Course Tracker</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="add-subject-btn" class="text-xs flex items-center gap-1 px-3 py-2 bg-indigo-950/60 hover:bg-indigo-900/60 text-indigo-400 border border-indigo-900/40 rounded-xl font-bold transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">library_add</span>
+                    <span>Add Subject</span>
+                  </button>
+                  <button id="add-chapter-btn" class="text-xs flex items-center gap-1 px-3 py-2 bg-accent-base hover:bg-indigo-700 text-white rounded-xl font-bold transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">add_box</span>
+                    <span>Add Chapter</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Subjects List horizontal scrolling -->
+              <div class="flex gap-4 overflow-x-auto pb-2" id="planner-subjects-bar">
+                <!-- Subject Cards Injected Dynamically -->
+              </div>
+
+              <!-- Active Syllabus Table/Grid -->
+              <div class="flex flex-col gap-3">
+                <h4 class="text-xs font-mono uppercase tracking-wider text-zinc-400 font-bold">Chapters in active syllabus</h4>
+                <div class="overflow-x-auto border border-zinc-800 rounded-xl bg-zinc-900/20">
+                  <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr class="bg-zinc-900/80 border-b border-zinc-800 text-zinc-400 font-mono">
+                        <th class="p-3.5 font-semibold">Done</th>
+                        <th class="p-3.5 font-semibold">Chapter / Subject</th>
+                        <th class="p-3.5 font-semibold">Difficulty</th>
+                        <th class="p-3.5 font-semibold">Revisions</th>
+                        <th class="p-3.5 font-semibold">Confidence Slider</th>
+                        <th class="p-3.5 font-semibold">Study Ratio (Act/Est)</th>
+                        <th class="p-3.5 font-semibold text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="planner-chapters-table" class="divide-y divide-zinc-800">
+                      <!-- Injected via app.js -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Weekly Planner & Spaced Repetition -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
+              <!-- Spaced Repetition Revision Manager -->
+              <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+                <div>
+                  <span class="text-[10px] tracking-widest uppercase font-bold text-yellow-500 font-mono">Discipline Revision Loops</span>
+                  <h3 class="text-base font-bold text-zinc-200 mt-0.5">Spaced Repetition Revision Scheduler</h3>
+                </div>
+                <p class="text-xs text-zinc-400 leading-relaxed">
+                  System tracks study dates and logs target reviews at <span class="text-zinc-200 font-bold font-mono">1, 3, 7, 15, 30 Days</span>. Unfinished target loops turn into red Overdue alerts.
+                </p>
+                <div class="overflow-y-auto max-h-80 pr-1 flex flex-col gap-2.5" id="spaced-repetition-list">
+                  <!-- Injected dynamically via app.js -->
+                </div>
+              </div>
+
+              <!-- Weekly Scheduler Planner Board -->
+              <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+                <div class="flex justify-between items-center">
+                  <div>
+                    <span class="text-[10px] tracking-widest uppercase font-bold text-green-400 font-mono">Time Blocks planner</span>
+                    <h3 class="text-base font-bold text-zinc-200 mt-0.5">Weekly Time-Block Allocations</h3>
+                  </div>
+                  <button id="add-weekly-block-btn" class="text-xs flex items-center gap-1 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-zinc-300 font-semibold border border-zinc-700/50 cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">schedule_send</span>
+                    <span>Assign Time block</span>
+                  </button>
+                </div>
+                <!-- Weekly Grid list -->
+                <div class="grid grid-cols-7 gap-2" id="weekly-grid-container">
+                  <!-- Injected via app.js -->
+                </div>
+                <!-- Workload summary bar -->
+                <div class="p-3.5 bg-zinc-900/60 rounded-xl border border-zinc-800 text-xs font-mono text-zinc-400 flex flex-wrap justify-between gap-2" id="planner-workload-summary">
+                  <div>Daily Avg: <span class="text-white font-bold" id="plan-avg-hours">0h</span></div>
+                  <div>Syllabus Progress: <span class="text-accent-base font-bold" id="plan-syllabus-progress">0%</span></div>
+                  <div>Weekly Target: <span class="text-white font-bold" id="plan-weekly-hours">28 Hours</span></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- TAB 4: DISCIPLINE HUB -->
+          <div id="tab-discipline" class="tab-view hidden flex flex-col gap-6">
+            
+            <!-- Goals and Todo section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
+              <!-- Unified Task List Manager -->
+              <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                  <h3 class="font-bold text-zinc-200 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-accent-base">assignment_turned_in</span>
+                    <span>Task List with Priorities</span>
+                  </h3>
+                  <button id="add-task-btn" class="text-xs flex items-center gap-1 px-3 py-1.5 bg-accent-base hover:bg-indigo-700 text-white rounded-lg font-bold transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">add</span>
+                    <span>Add Task</span>
+                  </button>
+                </div>
+                <div class="flex flex-col gap-2.5 max-h-[420px] overflow-y-auto pr-1" id="hub-tasks-list">
+                  <!-- Injected via app.js -->
+                </div>
+              </div>
+
+              <!-- Habits Tracking Grid -->
+              <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                  <h3 class="font-bold text-zinc-200 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-yellow-500">hotel_class</span>
+                    <span>Daily Habits Log (Streaks)</span>
+                  </h3>
+                  <button id="add-habit-btn" class="text-xs flex items-center gap-1 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 rounded-lg font-bold transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">add</span>
+                    <span>New Habit</span>
+                  </button>
+                </div>
+                <p class="text-xs text-zinc-400">Perform habits and tick to log today. Streaks reset if unchecked.</p>
+                <div class="flex flex-col gap-3" id="hub-habits-list">
+                  <!-- Injected via app.js -->
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Sleep and Core Goals trackers -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
+              <!-- Sleep Quality Logs -->
+              <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                  <h3 class="font-bold text-zinc-200 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-indigo-400">nights_stay</span>
+                    <span>Sleep Optimizer & Sleep Logs</span>
+                  </h3>
+                  <button id="add-sleep-log-btn" class="text-xs flex items-center gap-1 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 rounded-lg font-bold transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">bedtime</span>
+                    <span>Log Sleep</span>
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 flex flex-col gap-1 text-center sm:text-left justify-center">
+                    <span class="text-[10px] text-zinc-500 uppercase font-mono">Rolling Sleep Average</span>
+                    <h4 class="text-2xl font-display font-bold text-white mt-0.5" id="sleep-avg-value">7.5 Hours</h4>
+                    <p class="text-[10px] text-zinc-400 font-mono mt-1" id="sleep-recommendation-text">Perfect sleep. Ideal bedtime: 10:30 PM</p>
+                  </div>
+                  <div class="overflow-y-auto max-h-36 pr-1 flex flex-col gap-2" id="sleep-logs-container">
+                    <!-- Logs list dynamically injected -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Core Goals Tracker (Daily, Weekly, Monthly) -->
+              <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                  <h3 class="font-bold text-zinc-200 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-emerald-400">track_changes</span>
+                    <span>Macro Goals Progress</span>
+                  </h3>
+                  <button id="add-goal-btn" class="text-xs flex items-center gap-1 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 rounded-lg font-bold transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">add</span>
+                    <span>Add Goal</span>
+                  </button>
+                </div>
+                <div class="flex flex-col gap-3.5" id="macro-goals-list">
+                  <!-- Goals injected dynamically via app.js -->
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- TAB 5: STUDY MATERIAL -->
+          <div id="tab-material" class="tab-view hidden flex flex-col gap-6">
+            
+            <!-- Flashcards Section -->
+            <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+              <div class="flex justify-between items-center border-b border-zinc-800 pb-3 flex-wrap gap-2">
+                <div>
+                  <span class="text-[10px] tracking-widest uppercase font-bold text-yellow-500 font-mono">Active Recall decks</span>
+                  <h3 class="text-lg font-bold text-zinc-200">Active Recall Flashcards Decks</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="add-flashcard-btn" class="text-xs flex items-center gap-1 px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 rounded-xl font-bold cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">note_add</span>
+                    <span>Create Flashcard</span>
+                  </button>
+                  <button id="quiz-mode-btn" class="text-xs flex items-center gap-1 px-3 py-2 bg-accent-base hover:bg-indigo-700 text-white rounded-xl font-bold cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">school</span>
+                    <span>Launch Quiz Mode</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Flashcard active quiz region (hidden unless active) -->
+              <div id="quiz-active-panel" class="hidden p-6 rounded-xl bg-gradient-to-r from-zinc-900 to-indigo-950/20 border border-indigo-500/20 flex flex-col items-center gap-5 relative">
+                <span class="text-[10px] font-mono text-zinc-400 absolute top-4 left-4" id="quiz-progress-text">Card 1 of 5</span>
+                <button id="exit-quiz-btn" class="absolute top-4 right-4 p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-zinc-200 cursor-pointer">
+                  <span class="material-symbols-outlined text-sm">close</span>
+                </button>
+                <!-- Flashcard body flips on click -->
+                <div id="flashcard-card" class="w-full max-w-sm h-48 rounded-xl border border-zinc-700 bg-zinc-900/80 hover:bg-zinc-900 flex items-center justify-center p-6 text-center cursor-pointer select-none transition-all duration-300 shadow-md">
+                  <p id="flashcard-text" class="text-base font-semibold text-zinc-100">Click to Flip</p>
+                </div>
+                <div class="flex items-center justify-center gap-3" id="quiz-rating-buttons">
+                  <span class="text-xs font-mono text-zinc-500">Know this?</span>
+                  <button class="quiz-rate-btn px-4 py-1.5 bg-red-950/40 hover:bg-red-950 text-red-400 rounded-lg text-xs font-bold border border-red-900/40 cursor-pointer" data-result="easy">Yes</button>
+                  <button class="quiz-rate-btn px-4 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-lg text-xs font-bold border border-zinc-700 cursor-pointer" data-result="hard">No</button>
+                </div>
+              </div>
+
+              <!-- List of current flashcards -->
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-80 overflow-y-auto pr-1" id="flashcards-deck-list">
+                <!-- Cards injected dynamically -->
+              </div>
+            </div>
+
+            <!-- Notes Management Section -->
+            <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+              <div class="flex justify-between items-center border-b border-zinc-800 pb-3 flex-wrap gap-2">
+                <div>
+                  <span class="text-[10px] tracking-widest uppercase font-bold text-green-400 font-mono">Study Notes database</span>
+                  <h3 class="text-base font-bold text-zinc-200">Personal Board Syllabus Notes</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="add-note-btn" class="text-xs flex items-center gap-1.5 px-3 py-2 bg-accent-base hover:bg-indigo-700 text-white rounded-xl font-bold cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">edit_document</span>
+                    <span>New Note</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Notes list left -->
+                <div class="flex flex-col gap-2.5 max-h-96 overflow-y-auto pr-1" id="notes-sidebar-list">
+                  <!-- Notes folders lists dynamic -->
+                </div>
+
+                <!-- Notes Editor + HTML Markdown view -->
+                <div class="lg:col-span-2 flex flex-col gap-4 border border-zinc-800 bg-zinc-900/10 rounded-xl p-4">
+                  <div class="flex items-center justify-between border-b border-zinc-800 pb-3 flex-wrap gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full bg-indigo-500"></span>
+                      <h4 class="text-sm font-bold text-zinc-200" id="note-editor-title">No note selected</h4>
+                    </div>
+                    <div class="flex items-center gap-2 text-[10px] font-mono">
+                      <button id="toggle-note-pin-btn" class="px-2 py-1 hover:bg-zinc-800 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer">Pin</button>
+                      <button id="delete-active-note-btn" class="px-2 py-1 bg-red-950/35 border border-red-900/30 text-red-400 rounded hover:bg-red-950 cursor-pointer">Delete</button>
+                    </div>
+                  </div>
+                  <!-- Dual Workspace edit/preview -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 h-80">
+                    <textarea id="note-editor-textarea" placeholder="Write markdown notes here..." class="w-full h-full bg-zinc-950 text-zinc-300 font-mono text-xs border border-zinc-800 rounded-lg p-3 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+                    <div id="note-markdown-preview" class="w-full h-full border border-zinc-800 bg-zinc-900/40 rounded-lg p-3 overflow-y-auto text-xs notes-markdown text-zinc-300">
+                      <p class="text-zinc-500 italic">Live compiled Markdown preview renders here...</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- TAB 6: ANALYTICS & PREDICTOR -->
+          <div id="tab-analytics" class="tab-view hidden flex flex-col gap-6">
+            
+            <!-- Score Predictor Box -->
+            <div class="glass-panel p-6 rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 via-zinc-900/80 to-emerald-950/20 relative overflow-hidden flex flex-col gap-4">
+              <div class="flex justify-between items-start z-10">
+                <div>
+                  <span class="text-[10px] tracking-widest uppercase font-bold text-emerald-400 font-mono">Smart Intelligence</span>
+                  <h3 class="text-xl font-display font-bold text-zinc-100 mt-1">AI Board Exam Score Predictor</h3>
+                </div>
+                <button id="print-reports-btn" class="text-xs flex items-center gap-1.5 px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-xl font-bold cursor-pointer transition-all">
+                  <span class="material-symbols-outlined text-sm">print</span>
+                  <span>Print PDF Report</span>
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-4 z-10">
+                <div class="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                  <span class="text-[10px] font-mono text-zinc-500">Current predicted score</span>
+                  <h4 class="text-5xl font-display font-bold text-emerald-400 tracking-tight mt-1" id="prediction-metric-percentage">92.4%</h4>
+                  <p class="text-[9px] text-zinc-400 font-mono mt-1">Based on studied syllabus & revision stats</p>
+                </div>
+                <div class="md:col-span-2 flex flex-col justify-center gap-3 text-xs leading-relaxed text-zinc-300">
+                  <h4 class="font-bold text-zinc-200">Required actions to reach 95.0% Club:</h4>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-zinc-400 font-mono text-[11px]" id="prediction-requirements-container">
+                    <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span id="pred-req-hours">+42 Hours of Study</span></div>
+                    <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span id="pred-req-revisions">+8 Syllabus Revisions</span></div>
+                    <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span id="pred-req-tests">+2 Mock Exam practices</span></div>
+                    <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span id="pred-req-habits">+4 Streak Consistency index</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="absolute -right-24 -top-24 w-72 h-72 bg-emerald-500/5 rounded-full blur-3xl"></div>
+            </div>
+
+            <!-- Canvas Charts Dashboard -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              
+              <!-- Daily Study Hours Chart -->
+              <div class="glass-panel p-5 rounded-2xl border border-zinc-800 flex flex-col gap-3">
+                <h4 class="text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider">Weekly Daily Hours</h4>
+                <canvas id="chart-daily-hours" class="w-full h-48 bg-zinc-900/25 rounded-xl border border-zinc-850"></canvas>
+              </div>
+
+              <!-- Subject Pie Distribution Chart -->
+              <div class="glass-panel p-5 rounded-2xl border border-zinc-800 flex flex-col gap-3">
+                <h4 class="text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider">Time spent per Subject</h4>
+                <canvas id="chart-subject-pie" class="w-full h-48 bg-zinc-900/25 rounded-xl border border-zinc-850"></canvas>
+              </div>
+
+            </div>
+
+            <!-- Heatmap Calendar Grid -->
+            <div class="glass-panel p-5 rounded-2xl border border-zinc-800 flex flex-col gap-3.5">
+              <div class="flex justify-between items-center flex-wrap gap-2">
+                <h4 class="text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider">Discipline Study Intensity (30-day activity heatmap)</h4>
+                <div class="flex items-center gap-2.5 text-[10px] font-mono text-zinc-500">
+                  <span>Less</span>
+                  <div class="w-3.5 h-3.5 rounded bg-zinc-900"></div>
+                  <div class="w-3.5 h-3.5 rounded bg-indigo-950"></div>
+                  <div class="w-3.5 h-3.5 rounded bg-indigo-800"></div>
+                  <div class="w-3.5 h-3.5 rounded bg-accent-base"></div>
+                  <span>More</span>
+                </div>
+              </div>
+              <canvas id="chart-intensity-heatmap" class="w-full h-24 bg-zinc-900/25 rounded-xl border border-zinc-850"></canvas>
+            </div>
+
+            <!-- Mock Exam History Records -->
+            <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+              <div class="flex justify-between items-center border-b border-zinc-800 pb-3 flex-wrap gap-2">
+                <h3 class="font-bold text-zinc-200 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-yellow-500 text-base">analytics</span>
+                  <span>Mock Tests Score History</span>
+                </h3>
+                <button id="add-mock-test-btn" class="text-xs flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 rounded-lg font-bold cursor-pointer">
+                  <span class="material-symbols-outlined text-sm">add</span>
+                  <span>Log Test Score</span>
+                </button>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 overflow-x-auto border border-zinc-850 rounded-xl bg-zinc-900/20 max-h-56">
+                  <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr class="bg-zinc-900/80 border-b border-zinc-800 text-zinc-400 font-mono">
+                        <th class="p-3">Subject</th>
+                        <th class="p-3">Score</th>
+                        <th class="p-3">Date</th>
+                        <th class="p-3">Key Mistakes Logged</th>
+                        <th class="p-3 text-right">Delete</th>
+                      </tr>
+                    </thead>
+                    <tbody id="mock-tests-tbody" class="divide-y divide-zinc-800">
+                      <!-- Dynamically injected -->
+                    </tbody>
+                  </table>
+                </div>
+                <!-- Mini canvas scores progression chart -->
+                <div class="p-3.5 bg-zinc-900/45 rounded-xl border border-zinc-800 flex flex-col gap-2">
+                  <span class="text-[9px] font-mono text-zinc-500 uppercase font-bold">Progress trend line</span>
+                  <canvas id="chart-mock-scores" class="w-full h-32 bg-zinc-950/50 rounded-lg"></canvas>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- TAB 7: AI ASSISTANT -->
+          <div id="tab-ai" class="tab-view hidden flex flex-col gap-6">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              
+              <!-- Left Side: Custom Chat interface -->
+              <div class="lg:col-span-2 glass-panel p-5 rounded-2xl border border-zinc-800 flex flex-col h-auto justify-between gap-4">
+                <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                  <div class="flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-indigo-400">psychology</span>
+                    <div>
+                      <h3 class="text-sm font-bold text-zinc-200">Gemini 2.5 Flash Chat Client</h3>
+                      <p class="text-[10px] text-zinc-500 font-mono">Secure client-side direct endpoint connection</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 text-[10px] font-mono">
+                    <button id="clear-ai-chat-btn" class="px-2.5 py-1 hover:bg-zinc-800 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer">Clear History</button>
+                    <button id="export-ai-chat-btn" class="px-2.5 py-1 hover:bg-zinc-800 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer">Export chat</button>
+                  </div>
+                </div>
+
+                <!-- Chat Messages Scroll Container -->
+                <div id="ai-chat-messages-scroll" class="flex-1 pr-1 flex flex-col gap-3.5 h-auto">
+                  <div class="flex items-start gap-3 bg-zinc-900/40 p-3 rounded-xl border border-zinc-850">
+                    <div class="w-7 h-7 rounded-lg bg-indigo-500 flex items-center justify-center text-white font-mono text-xs font-bold shrink-0">AI</div>
+                    <div class="text-xs leading-relaxed text-zinc-300">
+                      Hello Board Scholar. I am your direct companion. Paste your secure API Key in Settings to launch, then choose an analytical action helper from the right, or type your query below.
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Chat Input Box -->
+                <div class="flex items-center gap-2.5">
+                  <input type="text" id="ai-chat-text-input" placeholder="Ask anything about chapters, doubts, schedules..." class="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-xs focus:outline-none focus:border-indigo-500 text-zinc-200" />
+                  <button id="send-ai-chat-btn" class="px-4 py-3 bg-accent-base hover:bg-indigo-700 rounded-xl text-white font-bold transition-all flex items-center justify-center cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">send</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Right Side: AI Assistant Command Cards -->
+              <div class="glass-panel p-5 rounded-2xl border border-zinc-800 flex flex-col gap-4 max-h-[520px] overflow-y-auto">
+                <h3 class="font-bold text-sm text-zinc-200 border-b border-zinc-800 pb-2 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-indigo-400 text-base">smart_toy</span>
+                  <span>AI Assistant Commands</span>
+                </h3>
+                <p class="text-[10px] text-zinc-500 font-mono leading-relaxed">Runs dynamic Gemini analysis on your actual local syllabus, revision, and study logs</p>
+                <div class="flex flex-col gap-2.5">
+                  <button class="ai-cmd-btn p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-indigo-500/40 hover:bg-zinc-800/30 transition-all text-left flex items-center gap-3 cursor-pointer" data-cmd="plan">
+                    <span class="material-symbols-outlined text-xl text-indigo-400">calendar_today</span>
+                    <div class="flex-1">
+                      <div class="text-xs font-bold text-zinc-200">AI Weekly Planner Builder</div>
+                      <div class="text-[9px] text-zinc-500">Auto workload schedule optimize</div>
+                    </div>
+                  </button>
+                  <button class="ai-cmd-btn p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-indigo-500/40 hover:bg-zinc-800/30 transition-all text-left flex items-center gap-3 cursor-pointer" data-cmd="explain">
+                    <span class="material-symbols-outlined text-xl text-emerald-400">interactive_space</span>
+                    <div class="flex-1">
+                      <div class="text-xs font-bold text-zinc-200">AI Active Chapter Explainer</div>
+                      <div class="text-[9px] text-zinc-500">Generates conceptual analogies</div>
+                    </div>
+                  </button>
+                  <button class="ai-cmd-btn p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-indigo-500/40 hover:bg-zinc-800/30 transition-all text-left flex items-center gap-3 cursor-pointer" data-cmd="quiz">
+                    <span class="material-symbols-outlined text-xl text-yellow-400">query_stats</span>
+                    <div class="flex-1">
+                      <div class="text-xs font-bold text-zinc-200">AI Active Chapter Quizzer</div>
+                      <div class="text-[9px] text-zinc-500">Syllabus micro testing MCQ</div>
+                    </div>
+                  </button>
+                  <button class="ai-cmd-btn p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-indigo-500/40 hover:bg-zinc-800/30 transition-all text-left flex items-center gap-3 cursor-pointer" data-cmd="cards">
+                    <span class="material-symbols-outlined text-xl text-rose-400">style</span>
+                    <div class="flex-1">
+                      <div class="text-xs font-bold text-zinc-200">AI Flashcard Generator</div>
+                      <div class="text-[9px] text-zinc-500">Syllabus active recall generation</div>
+                    </div>
+                  </button>
+                  <button class="ai-cmd-btn p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-indigo-500/40 hover:bg-zinc-800/30 transition-all text-left flex items-center gap-3 cursor-pointer" data-cmd="doubts">
+                    <span class="material-symbols-outlined text-xl text-blue-400">help_center</span>
+                    <div class="flex-1">
+                      <div class="text-xs font-bold text-zinc-200">AI Active Doubt Solver</div>
+                      <div class="text-[9px] text-zinc-500">Detailed solution explanation</div>
+                    </div>
+                  </button>
+                  <button class="ai-cmd-btn p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-indigo-500/40 hover:bg-zinc-800/30 transition-all text-left flex items-center gap-3 cursor-pointer" data-cmd="nudge">
+                    <span class="material-symbols-outlined text-xl text-orange-400">notifications_active</span>
+                    <div class="flex-1">
+                      <div class="text-xs font-bold text-zinc-200">AI Procrastination Nudge</div>
+                      <div class="text-[9px] text-zinc-500">Discipline push without quote slop</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- TIMETABLE VISION SCANNER SECTION -->
+            <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-5 mt-4">
+              <div class="flex justify-between items-center border-b border-zinc-800 pb-3 flex-wrap gap-3">
+                <div>
+                  <span class="text-[10px] tracking-widest uppercase font-bold text-indigo-400 font-mono">Dynamic Image Recognition</span>
+                  <h3 class="text-base font-bold text-zinc-200">AI Timetable Vision Scanner</h3>
+                  <p class="text-[10px] text-zinc-500 font-mono mt-0.5">Upload your school/college timetable image to automatically extract periods, detect priority classes, and recommend homework priorities</p>
+                </div>
+                <div class="flex gap-2 text-xs">
+                  <button id="clear-timetable-btn" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 rounded-xl font-mono cursor-pointer hidden">Clear Timetable</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Left: Upload and Image Preview Area -->
+                <div class="flex flex-col gap-4">
+                  <div id="timetable-dropzone" class="border-2 border-dashed border-zinc-800 hover:border-indigo-500/50 bg-zinc-900/20 rounded-2xl p-6 flex flex-col items-center justify-center gap-3.5 transition-all text-center min-h-[220px] relative overflow-hidden">
+                    <input type="file" id="timetable-file-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" />
+                    <span class="material-symbols-outlined text-4xl text-zinc-600">upload_file</span>
+                    <div>
+                      <p class="text-xs font-bold text-zinc-300">Drag & Drop Timetable Image</p>
+                      <p class="text-[10px] text-zinc-500 mt-1">Supports PNG, JPG, JPEG up to 5MB</p>
+                    </div>
+                    <button class="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-zinc-300 text-xs font-bold border border-zinc-700/50">Browse Files</button>
+                  </div>
+
+                  <!-- Image Preview Box (Hidden by default, shown when image exists) -->
+                  <div id="timetable-preview-container" class="hidden flex-col gap-3 p-4 bg-zinc-900/40 rounded-2xl border border-zinc-850">
+                    <div class="flex justify-between items-center text-xs">
+                      <span class="text-zinc-400 font-mono">Active Timetable Image:</span>
+                      <button id="change-timetable-btn" class="text-indigo-400 hover:text-indigo-300 font-bold font-semibold">Change Image</button>
+                    </div>
+                    <div class="relative rounded-xl overflow-hidden border border-zinc-850 bg-black/50 max-h-[280px] flex items-center justify-center">
+                      <img id="timetable-preview-img" referrerPolicy="no-referrer" src="" class="max-w-full max-h-[280px] object-contain" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right: Scan Results Display -->
+                <div class="flex flex-col gap-3.5">
+                  <div class="flex justify-between items-center">
+                    <h4 class="text-xs font-mono uppercase tracking-wider text-zinc-400 font-bold">Gemini Scan Analysis</h4>
+                    <button id="scan-timetable-btn" class="px-4 py-2 bg-accent-base hover:bg-indigo-700 disabled:bg-zinc-850 disabled:text-zinc-600 disabled:border-transparent text-white font-bold rounded-xl text-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                      <span class="material-symbols-outlined text-sm">psychology</span>
+                      <span>Scan Timetable</span>
+                    </button>
+                  </div>
+
+                  <!-- Analysis Results Box -->
+                  <div id="timetable-analysis-container" class="flex-1 min-h-[220px] h-auto p-4 bg-zinc-900/60 rounded-2xl border border-zinc-850 text-xs leading-relaxed text-zinc-300">
+                    <div id="timetable-analysis-empty" class="h-full flex flex-col items-center justify-center text-center gap-2 text-zinc-500 py-10">
+                      <span class="material-symbols-outlined text-3xl">analytics</span>
+                      <p>Upload a timetable image and click <span class="text-zinc-400 font-semibold">"Scan Timetable"</span> to analyze priority periods and homework.</p>
+                    </div>
+                    <div id="timetable-analysis-loading" class="hidden h-full flex flex-col items-center justify-center text-center gap-3 text-zinc-400 py-10 animate-pulse">
+                      <span class="material-symbols-outlined text-4xl text-indigo-400 animate-spin">progress_activity</span>
+                      <p class="font-mono text-[10px]">GEMINI VISION ENGINE ANALYZING...</p>
+                    </div>
+                    <div id="timetable-analysis-text" class="markdown-body hidden">
+                      <!-- Compiled Scan Output Injected Here -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- TAB 8: SETTINGS -->
+          <div id="tab-settings" class="tab-view hidden flex flex-col gap-6">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
+              <!-- Core UI settings -->
+              <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-5">
+                <h3 class="font-bold text-zinc-200 border-b border-zinc-800 pb-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-zinc-400">palette</span>
+                  <span>UI Preferences & Personalization</span>
+                </h3>
+                <div class="flex flex-col gap-4 text-sm">
+                  <!-- Theme Selection -->
+                  <div class="flex flex-col gap-2">
+                    <label class="text-xs font-mono text-zinc-400">System Theme Theme</label>
+                    <div class="grid grid-cols-3 gap-2" id="settings-theme-presets">
+                      <button class="theme-preset-btn active px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs font-semibold cursor-pointer text-zinc-200" data-theme="dark">Dark Theme</button>
+                      <button class="theme-preset-btn px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs font-semibold cursor-pointer text-zinc-200" data-theme="light">Light Theme</button>
+                      <button class="theme-preset-btn px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs font-semibold cursor-pointer text-zinc-200" data-theme="oled">OLED Black</button>
+                    </div>
+                  </div>
+                  <!-- Sound Test -->
+                  <div class="flex items-center justify-between p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs font-mono">
+                    <div>
+                      <h4 class="font-bold text-zinc-300">Synthesizer Sound Alerts</h4>
+                      <p class="text-[9px] text-zinc-500 mt-0.5">Test chime triggers on session complete</p>
+                    </div>
+                    <button id="test-sound-chime-btn" class="px-3.5 py-1.5 bg-accent-base/10 text-accent-base hover:bg-accent-base/20 border border-accent-base/20 rounded-lg text-xs font-bold cursor-pointer transition-all">Test Sound</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Firebase and Backup Configs -->
+              <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-5">
+                <h3 class="font-bold text-zinc-200 border-b border-zinc-800 pb-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-indigo-400">cloud_sync</span>
+                  <span>Firebase RTDB Sync & Secrets</span>
+                </h3>
+                <div class="flex flex-col gap-4 text-sm">
+                  <!-- Gemini API Key -->
+                  <div class="flex flex-col gap-1.5">
+                    <label class="text-xs font-mono text-zinc-400">Gemini developer API Key</label>
+                    <input type="password" id="settings-gemini-key" placeholder="Paste secure Gemini API key here..." class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-zinc-200 text-xs font-mono focus:outline-none focus:border-accent-base" />
+                  </div>
+                  <!-- Firebase Connection -->
+                  <div class="flex flex-col gap-2">
+                    <label class="text-xs font-mono text-zinc-400">Firebase Realtime Database setup</label>
+                    <div class="flex flex-col gap-2">
+                      <input type="text" id="settings-firebase-rtdb-url" placeholder="Database URL: e.g. https://studyyy-rtdb.firebaseio.com" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-zinc-200 text-xs focus:outline-none focus:border-accent-base" />
+                      <input type="password" id="settings-firebase-apikey" placeholder="Firebase Web API Key" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-zinc-200 text-xs focus:outline-none focus:border-accent-base" />
+                      <div class="flex items-center justify-between mt-1 text-[10px] font-mono text-zinc-500">
+                        <span>Connection state: <span class="text-zinc-400" id="firebase-sync-status">DISCONNECTED (OFFLINE)</span></span>
+                        <button id="save-firebase-settings-btn" class="px-3 py-1 bg-accent-base hover:bg-indigo-700 text-white font-bold rounded-lg cursor-pointer">Save Connection</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Global Data managers -->
+            <div class="glass-panel p-6 rounded-2xl border border-zinc-800 flex flex-col gap-4">
+              <h3 class="font-bold text-zinc-200 border-b border-zinc-800 pb-3 flex items-center gap-2 text-sm">
+                <span class="material-symbols-outlined text-zinc-400">settings_backup_restore</span>
+                <span>Workspace Database Administration</span>
+              </h3>
+              <div class="flex flex-wrap gap-3 text-xs">
+                <button id="export-json-btn" class="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 rounded-xl border border-zinc-800 text-zinc-300 font-bold transition-all cursor-pointer flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-sm">download</span>
+                  <span>Export JSON database</span>
+                </button>
+                <label for="import-json-file" class="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 rounded-xl border border-zinc-800 text-zinc-300 font-bold transition-all cursor-pointer flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-sm">upload</span>
+                  <span>Import JSON database</span>
+                </label>
+                <input type="file" id="import-json-file" class="hidden" accept=".json" />
+                
+                <button id="wipe-local-data-btn" class="px-4 py-2.5 bg-red-950/20 hover:bg-red-950 text-red-400 rounded-xl border border-red-900/30 font-bold transition-all cursor-pointer flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-sm">delete_forever</span>
+                  <span>Reset entire system</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </main>
+
+      <!-- MOBILE BOTTOM NAVIGATION -->
+      <nav id="mobile-navigation" class="flex md:hidden glass-panel border-t border-border-base fixed bottom-0 left-0 right-0 h-16 items-center justify-around px-2 z-40">
+        <button data-tab="dashboard" class="mobile-nav-btn active flex flex-col items-center justify-center gap-1 flex-1 h-full text-zinc-500 hover:text-zinc-200">
+          <span class="material-symbols-outlined text-xl">dashboard</span>
+          <span class="text-[10px] font-medium font-sans">Home</span>
+        </button>
+        <button data-tab="timer" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 flex-1 h-full text-zinc-500 hover:text-zinc-200">
+          <span class="material-symbols-outlined text-xl">timer</span>
+          <span class="text-[10px] font-medium font-sans">Timer</span>
+        </button>
+        <button data-tab="planner" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 flex-1 h-full text-zinc-500 hover:text-zinc-200">
+          <span class="material-symbols-outlined text-xl">calendar_month</span>
+          <span class="text-[10px] font-medium font-sans">Planner</span>
+        </button>
+        <button data-tab="discipline" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 flex-1 h-full text-zinc-500 hover:text-zinc-200">
+          <span class="material-symbols-outlined text-xl">checklist</span>
+          <span class="text-[10px] font-medium font-sans">Hub</span>
+        </button>
+        <button id="mob-nav-more" class="flex flex-col items-center justify-center gap-1 flex-1 h-full text-zinc-500 hover:text-zinc-200">
+          <span class="material-symbols-outlined text-xl font-bold">menu</span>
+          <span class="text-[10px] font-medium font-sans">Menu</span>
+        </button>
+      </nav>
+
+      <!-- MOBILE MORE MENU OVERLAY -->
+      <div id="mobile-more-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div id="mobile-more-menu" class="absolute bottom-0 left-0 right-0 glass-panel border-t border-zinc-800 rounded-t-3xl p-6 flex flex-col gap-4 transform translate-y-full transition-transform duration-300">
+          <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+            <h3 class="font-display font-bold text-zinc-200">More OS Modules</h3>
+            <button id="close-more-menu" class="p-1 hover:bg-zinc-800 rounded-full text-zinc-400 hover:text-zinc-200 cursor-pointer">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3.5 py-2">
+            <button data-tab="material" class="mobile-sub-tab-btn flex flex-col items-center gap-2 p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800/35 transition-all text-center">
+              <span class="material-symbols-outlined text-2xl text-zinc-400">library_books</span>
+              <span class="text-xs font-semibold text-zinc-300">Study Material</span>
+            </button>
+            <button data-tab="analytics" class="mobile-sub-tab-btn flex flex-col items-center gap-2 p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800/35 transition-all text-center">
+              <span class="material-symbols-outlined text-2xl text-zinc-400">leaderboard</span>
+              <span class="text-xs font-semibold text-zinc-300">Analytics</span>
+            </button>
+            <button data-tab="ai" class="mobile-sub-tab-btn flex flex-col items-center gap-2 p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800/35 transition-all text-center col-span-2 text-indigo-300">
+              <div class="flex items-center gap-2.5 justify-center">
+                <span class="material-symbols-outlined text-2xl text-indigo-400">psychology</span>
+                <span class="text-xs font-semibold">AI Assistant</span>
+              </div>
+            </button>
+            <button data-tab="settings" class="mobile-sub-tab-btn flex flex-col items-center gap-2 p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800/35 transition-all text-center col-span-2">
+              <div class="flex items-center gap-2.5 justify-center">
+                <span class="material-symbols-outlined text-2xl text-zinc-400">settings</span>
+                <span class="text-xs font-semibold text-zinc-300">Settings & Sync</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- MAIN STUDY FOCUS BLOCKER -->
+    <div id="focus-blocker-overlay" class="fixed inset-0 bg-black z-[220] hidden flex-col items-center justify-center p-6 text-center select-none cursor-none transition-all duration-500">
+      <div class="flex flex-col gap-10 items-center justify-center max-w-md w-full">
+        <div>
+          <h3 id="focus-subject-display" class="text-xl font-display text-zinc-400 tracking-wider uppercase font-medium">SCIENCE STUDY SESSION</h3>
+          <p id="focus-goal-display" class="text-xs text-zinc-600 font-mono mt-1">Goal: Solve physics numerical worksheets</p>
+        </div>
+        
+        <div id="focus-timer-text" class="font-mono text-8xl font-bold text-zinc-100 tracking-tighter">
+          00:00
+        </div>
+
+        <div class="flex items-center justify-center gap-6 mt-4">
+          <button id="focus-pause-btn" class="w-14 h-14 rounded-full bg-zinc-900/80 border border-zinc-800 flex items-center justify-center text-zinc-300 hover:bg-zinc-800/60 active:scale-95 transition-all cursor-pointer">
+            <span class="material-symbols-outlined text-2xl">pause</span>
+          </button>
+          <button id="focus-exit-btn" class="px-8 h-14 rounded-full bg-red-900/30 text-red-400 border border-red-900/40 font-semibold text-sm tracking-wide hover:bg-red-900/50 active:scale-95 transition-all cursor-pointer flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-lg">logout</span>
+            <span>Exit Focus</span>
+          </button>
+        </div>
+      </div>
+      <div class="absolute bottom-8 font-mono text-[10px] text-zinc-700 animate-pulse-slow">
+        Press [ ESC ] to Quick-Exit Focus Mode at any time
+      </div>
+    </div>
+
+    <!-- REUSABLE MODAL DIALOG CONTAINER -->
+    <div id="global-modal" class="fixed inset-0 bg-black/75 backdrop-blur-md z-[200] hidden items-center justify-center p-4">
+      <div id="modal-box" class="glass-panel w-full max-w-lg rounded-2xl p-6 border border-zinc-700/50 flex flex-col gap-5 transform scale-95 transition-all duration-300 opacity-0">
+        <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+          <h3 id="modal-title" class="font-display font-bold text-lg text-zinc-200">Modal Header</h3>
+          <button id="modal-close-btn" class="p-1 hover:bg-zinc-800 rounded-lg text-zinc-400 hover:text-zinc-200 cursor-pointer">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div id="modal-body" class="max-h-[60vh] overflow-y-auto pr-1">
+          <!-- Dynamic Form Content Injected Here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- FLOATING CHIME FEEDBACK BANNER -->
+    <div id="notification-banner" class="fixed top-6 right-6 z-[240] transform translate-y-[-120%] opacity-0 transition-all duration-500 glass-panel rounded-2xl p-4 border border-green-500/30 flex items-start gap-3.5 max-w-sm shadow-xl">
+      <div id="notification-icon-container" class="w-10 h-10 rounded-xl bg-green-500/10 text-green-500 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined" id="notification-icon">emoji_events</span>
+      </div>
+      <div class="flex-1">
+        <h4 id="notification-title" class="text-sm font-bold text-zinc-100">Notification Title</h4>
+        <p id="notification-desc" class="text-xs text-zinc-400 mt-0.5 leading-relaxed">Detailed info goes here.</p>
+      </div>
+      <button id="notification-close-btn" class="p-0.5 text-zinc-500 hover:text-zinc-300 cursor-pointer">
+        <span class="material-symbols-outlined text-sm">close</span>
+      </button>
+    </div>
+
+    <!-- Dynamic Canvas -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-[210] hidden"></canvas>
+
+    <!-- Core App JS Engine -->
+    <!-- Firebase SDKs for Local/CDN compatibility (works on file:// and standard servers) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <script>
+      const initializeApp = (config) => firebase.initializeApp(config);
+      const getDatabase = (app) => app.database();
+      const ref = (db, path) => db.ref(path);
+      const child = (parentRef, path) => parentRef.child(path);
+      const get = (dbRef) => dbRef.get();
+      const set = (dbRef, value) => dbRef.set(value);
+
+      const $ = (id) => document.getElementById(id);
+      const $$ = (selector) => document.querySelectorAll(selector);
+
+      const DEFAULT_SEEDS = {
+        points: 0, streak: 0, lastActive: new Date().toISOString(),
+        targetDate: "2026-11-10T09:00:00", targetTitle: "My Exams Target",
+        theme: "dark", accent: "indigo", geminiKey: "", firebaseUrl: "", firebaseApiKey: "",
+        subjects: [],
+        chapters: [],
+        timeline: [],
+        spacedRepetition: [],
+        weeklyPlanner: [
+          { day: "Mon", slots: ["", "", "", "", "", "", ""] },
+          { day: "Tue", slots: ["", "", "", "", "", "", ""] },
+          { day: "Wed", slots: ["", "", "", "", "", "", ""] },
+          { day: "Thu", slots: ["", "", "", "", "", "", ""] },
+          { day: "Fri", slots: ["", "", "", "", "", "", ""] },
+          { day: "Sat", slots: ["", "", "", "", "", "", ""] },
+          { day: "Sun", slots: ["", "", "", "", "", "", ""] }
+        ],
+        todos: [],
+        habits: [],
+        sleepLogs: [],
+        goals: [],
+        notes: [],
+        flashcards: [],
+        mockTests: [],
+        studyHistory: [],
+        timetableImage: "",
+        timetableAnalysis: ""
+      };
+
+      let AppState = {};
+      let activeTab = "dashboard";
+      let firebaseApp = null, firebaseDb = null, syncEnabled = false;
+      let audioCtx = null;
+
+      function playSynthesizedTone(type) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          if (type === "complete") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.45);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.65);
+          } else if (type === "click") {
+            osc.type = "sine"; osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+          } else if (type === "warning") {
+            osc.type = "sawtooth"; osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+          }
+        } catch (e) { console.warn("Audio Context blocked", e); }
+      }
+
+      function triggerNotification(title, desc, icon = "emoji_events") {
+        $("notification-title").textContent = title;
+        $("notification-desc").textContent = desc;
+        $("notification-icon").textContent = icon;
+        const banner = $("notification-banner");
+        banner.style.transform = "translateY(0)"; banner.style.opacity = "1";
+        playSynthesizedTone("complete");
+        setTimeout(() => {
+          banner.style.transform = "translateY(-120%)"; banner.style.opacity = "0";
+        }, 4500);
+      }
+
+      function triggerConfettiBurst() {
+        const canvas = $("confetti-canvas"), ctx = canvas.getContext("2d");
+        canvas.classList.remove("hidden");
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        const particles = [], colors = ["#4F46E5", "#10B981", "#F59E0B", "#EF4444", "#EC4899", "#3B82F6"];
+        for (let i = 0; i < 90; i++) {
+          particles.push({
+            x: canvas.width / 2, y: canvas.height + 20,
+            vx: (Math.random() - 0.5) * 15, vy: -Math.random() * 20 - 10,
+            radius: Math.random() * 5 + 4, color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1, gravity: 0.4
+          });
+        }
+        function draw() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = false;
+          particles.forEach(p => {
+            p.vy += p.gravity; p.x += p.vx; p.y += p.vy; p.alpha -= 0.015;
+            if (p.alpha > 0) {
+              alive = true; ctx.save(); ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color;
+              ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            }
+          });
+          if (alive) requestAnimationFrame(draw); else canvas.classList.add("hidden");
+        }
+        draw();
+      }
+
+      function initApp() {
+        const cached = localStorage.getItem("studyos_data");
+        if (cached) {
+          try { AppState = JSON.parse(cached); } catch (e) { AppState = { ...DEFAULT_SEEDS }; }
+        } else { AppState = { ...DEFAULT_SEEDS }; }
+        for (let k in DEFAULT_SEEDS) { if (AppState[k] === undefined) AppState[k] = DEFAULT_SEEDS[k]; }
+        saveData(false);
+        initThemeAndAccent();
+        initTimeClock();
+        setupNavigation();
+        initFirebase();
+        renderCurrentTab();
+        setupGlobalActions();
+      }
+
+      function saveData(triggerSync = true) {
+        localStorage.setItem("studyos_data", JSON.stringify(AppState));
+        if (triggerSync) syncToFirebase();
+      }
+
+      function getLevelProgress() {
+        const pts = AppState.points;
+        let level = "Focused", minPts = 40, maxPts = 100;
+        if (pts >= 1200) { level = "95% Club"; minPts = 1200; maxPts = 99999; }
+        else if (pts >= 750) { level = "Board Warrior"; minPts = 750; maxPts = 1200; }
+        else if (pts >= 450) { level = "Achiever"; minPts = 450; maxPts = 750; }
+        else if (pts >= 250) { level = "Dedicated"; minPts = 250; maxPts = 450; }
+        else if (pts >= 100) { level = "Consistent"; minPts = 100; maxPts = 250; }
+        const pct = Math.min(100, Math.max(0, ((pts - minPts) / (maxPts - minPts)) * 100));
+        $("user-level-badge").textContent = level;
+        $("user-points-badge").textContent = pts + " SP";
+        $("user-level-progress").style.width = pct + "%";
+        $("next-rank-xp").textContent = maxPts + " SP";
+        $("mobile-streak-days").textContent = AppState.streak;
+        $("mobile-points").textContent = pts + " SP";
+        $("sidebar-streak-days").textContent = AppState.streak;
+        return { level, percent: pct };
+      }
+
+      function showModal(title, contentHtml) {
+        $("modal-title").textContent = title; $("modal-body").innerHTML = contentHtml;
+        const modal = $("global-modal"), box = $("modal-box");
+        modal.classList.replace("hidden", "flex");
+        setTimeout(() => { box.classList.replace("opacity-0", "opacity-100"); box.classList.replace("scale-95", "scale-100"); }, 10);
+      }
+
+      function closeModal() {
+        const modal = $("global-modal"), box = $("modal-box");
+        box.classList.replace("opacity-100", "opacity-0"); box.classList.replace("scale-100", "scale-95");
+        setTimeout(() => { modal.classList.replace("flex", "hidden"); }, 200);
+      }
+
+      function initThemeAndAccent() {
+        const t = AppState.theme || "dark";
+        document.body.classList.remove("theme-light", "theme-oled");
+        if (t === "light") document.body.classList.add("theme-light");
+        if (t === "oled") document.body.classList.add("theme-oled");
+        const colors = { indigo: "#4f46e5", emerald: "#10b981", violet: "#8b5cf6", rose: "#f43f5e", amber: "#f59e0b" };
+        document.documentElement.style.setProperty("--accent-color", colors[AppState.accent || "indigo"]);
+      }
+
+      function initTimeClock() {
+        setInterval(() => {
+          const d = new Date();
+          $("top-datetime").textContent = d.toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          const diff = new Date(AppState.targetDate || "2026-11-10T09:00:00").getTime() - d.getTime();
+          if (diff > 0) {
+            $("cd-days").textContent = Math.floor(diff / 86400000).toString().padStart(2, "0");
+            $("cd-hours").textContent = Math.floor((diff % 86400000) / 3600000).toString().padStart(2, "0");
+            $("cd-mins").textContent = Math.floor((diff % 3600000) / 60000).toString().padStart(2, "0");
+            $("cd-secs").textContent = Math.floor((diff % 60000) / 1000).toString().padStart(2, "0");
+          } else {
+            $$(".countdown-num").forEach(el => el.textContent = "00");
+          }
+        }, 1000);
+      }
+
+      function setupNavigation() {
+        $$("[data-tab]").forEach(btn => btn.onclick = () => { playSynthesizedTone("click"); switchTab(btn.getAttribute("data-tab")); });
+        $("mob-nav-more").onclick = () => { playSynthesizedTone("click"); $("mobile-more-overlay").classList.remove("pointer-events-none", "opacity-0"); $("mobile-more-menu").classList.remove("translate-y-full"); };
+        $("close-more-menu").onclick = () => hideMobileMoreMenu();
+      }
+
+      function hideMobileMoreMenu() {
+        if ($("mobile-more-overlay")) $("mobile-more-overlay").classList.add("pointer-events-none", "opacity-0");
+        if ($("mobile-more-menu")) $("mobile-more-menu").classList.add("translate-y-full");
+      }
+
+      function switchTab(tabId) {
+        activeTab = tabId; hideMobileMoreMenu();
+        $$("#desktop-sidebar [data-tab]").forEach(b => {
+          const act = b.getAttribute("data-tab") === tabId;
+          b.classList.toggle("active", act); b.classList.toggle("bg-zinc-800/40", act);
+          const icon = b.querySelector("span.material-symbols-outlined");
+          if (icon) icon.style.color = act ? "var(--accent-color)" : "";
+        });
+        $$("#mobile-navigation [data-tab]").forEach(b => b.classList.toggle("text-accent-base", b.getAttribute("data-tab") === tabId));
+        $$(".tab-view").forEach(el => el.classList.add("hidden"));
+        if ($(`tab-${tabId}`)) $(`tab-${tabId}`).classList.remove("hidden");
+        renderCurrentTab();
+      }
+
+      function renderCurrentTab() {
+        getLevelProgress();
+        if (activeTab === "dashboard") renderDashboard();
+        else if (activeTab === "timer") renderTimer();
+        else if (activeTab === "planner") renderPlanner();
+        else if (activeTab === "discipline") renderDiscipline();
+        else if (activeTab === "material") renderMaterial();
+        else if (activeTab === "analytics") renderAnalytics();
+        else if (activeTab === "ai") renderAI();
+        else if (activeTab === "settings") renderSettings();
+      }
+
+      function renderDashboard() {
+        $("board-countdown-title").textContent = AppState.targetTitle || "Board Exams";
+        $("cd-target-info").textContent = "Target Date: " + new Date(AppState.targetDate).toLocaleDateString();
+        const todayStr = new Date().toISOString().split('T')[0];
+        const todayHours = (AppState.studyHistory.find(h => h.date === todayStr) || { hours: 0 }).hours;
+        const target = 4.0, pct = Math.min(100, Math.round((todayHours / target) * 100));
+        $("goal-progress-percent").textContent = pct + "%";
+        $("goal-progress-ratio").textContent = todayHours.toFixed(1) + "h / " + target + "h";
+        $("goal-progress-circle").style.strokeDashoffset = 390 - (390 * (pct / 100));
+        if (todayHours >= target) {
+          $("goal-status-text").textContent = "Streak Protected! Daily goal secured."; $("goal-status-text").classList.add("text-green-400");
+        } else {
+          $("goal-status-text").textContent = `Complete ${(target - todayHours).toFixed(1)} more hours today to protect streak`;
+          $("goal-status-text").classList.remove("text-green-400");
+        }
+        const tl = $("today-timeline-container"); tl.innerHTML = "";
+        if (AppState.timeline.length === 0) {
+          tl.innerHTML = `<p class="text-zinc-500 text-xs italic py-4 text-center">No slots planned today. Add a study session below.</p>`;
+        } else {
+          AppState.timeline.forEach(item => {
+            const subject = AppState.subjects.find(s => s.id === item.subId) || { name: "General", color: "#4b5563" };
+            let statusStyle = "bg-zinc-800 text-zinc-400";
+            if (item.status === "Completed") statusStyle = "bg-green-500/10 text-green-400 border border-green-500/20";
+            if (item.status === "Running") statusStyle = "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 animate-pulse";
+            if (item.status === "Missed") statusStyle = "bg-red-500/10 text-red-400 border border-red-500/20";
+            const card = document.createElement("div");
+            card.className = "flex items-center justify-between p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800/50 hover:border-zinc-700/50 transition-all text-xs";
+            card.innerHTML = `<div class="flex items-center gap-3">
+              <div class="w-2.5 h-2.5 rounded-full" style="background-color: ${subject.color}"></div>
+              <div>
+                <div class="font-bold text-zinc-200">${item.time} — ${subject.name}</div>
+                <div class="text-[10px] text-zinc-500 font-mono mt-0.5">${item.task} (${item.duration}m)</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-mono text-[10px] ${statusStyle}">${item.status}</span>
+              <button onclick="toggleTimelineStatus('${item.id}')" class="p-1 text-zinc-500 hover:text-zinc-300 cursor-pointer"><span class="material-symbols-outlined text-sm">cached</span></button>
+              <button onclick="deleteTimelineItem('${item.id}')" class="p-1 text-red-500 hover:text-red-400 cursor-pointer"><span class="material-symbols-outlined text-sm">delete</span></button>
+            </div>`;
+            tl.appendChild(card);
+          });
+        }
+        renderMiniBadges();
+      }
+
+      window.toggleTimelineStatus = (id) => {
+        const item = AppState.timeline.find(t => t.id === id);
+        if (item) {
+          const list = ["Upcoming", "Running", "Completed", "Missed"];
+          item.status = list[(list.indexOf(item.status) + 1) % list.length];
+          if (item.status === "Completed") { AppState.points += 20; triggerNotification("Consistency point!", "Planned study slot complete! +20 SP", "emoji_events"); }
+          saveData(); renderDashboard();
+        }
+      };
+
+      window.deleteTimelineItem = (id) => { AppState.timeline = AppState.timeline.filter(t => t.id !== id); saveData(); renderDashboard(); };
+
+      function renderMiniBadges() {
+        const container = $("achievements-mini-badge-container"); container.innerHTML = "";
+        const achievements = [
+          { key: "first", name: "Alpha", icon: "rocket_launch", earned: AppState.points >= 20, color: "text-indigo-400" },
+          { key: "hours_10", name: "10 Hours", icon: "schedule", earned: AppState.points >= 100, color: "text-emerald-400" },
+          { key: "streak_7", name: "Warrior", icon: "local_fire_department", earned: AppState.streak >= 7, color: "text-orange-400" },
+          { key: "95 club", name: "Club 95", icon: "award_star", earned: AppState.points >= 1200, color: "text-yellow-400" }
+        ];
+        achievements.forEach(ach => {
+          const badge = document.createElement("div");
+          badge.className = `flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-mono ${ach.earned ? 'bg-zinc-900 border-zinc-700 ' + ach.color : 'bg-zinc-900/10 border-zinc-800 text-zinc-600'}`;
+          badge.title = ach.earned ? `Unlocked: ${ach.name}` : `Locks at achievement milestone`;
+          badge.innerHTML = `<span class="material-symbols-outlined text-[11px]">${ach.icon}</span><span>${ach.name}</span>`;
+          container.appendChild(badge);
+        });
+      }
+
+      let timerInterval = null, timerSecondsRemaining = 25 * 60, timerRunning = false, currentTimerMode = "pomo25";
+
+      function renderTimer() {
+        const select = $("timer-subject-select"); select.innerHTML = "";
+        AppState.subjects.forEach(sub => {
+          const opt = document.createElement("option"); opt.value = sub.id; opt.textContent = sub.name; select.appendChild(opt);
+        });
+        updateTimerDisplay();
+      }
+
+      function updateTimerDisplay() {
+        const m = Math.floor(timerSecondsRemaining / 60), s = timerSecondsRemaining % 60;
+        const t = `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+        $("timer-clock-text").textContent = t; $("focus-timer-text").textContent = t;
+      }
+
+      function startTimer() {
+        if (timerRunning) return;
+        timerRunning = true; playSynthesizedTone("click");
+        const sub = AppState.subjects.find(s => s.id === $("timer-subject-select").value) || { name: "Study Session" };
+        const goal = $("timer-goal-input").value || "Study Focus Block";
+        $("timer-active-subject").textContent = sub.name;
+        $("timer-active-goal").textContent = goal;
+        $("focus-subject-display").textContent = `${sub.name.toUpperCase()} SESSION`;
+        $("focus-goal-display").textContent = `Objective: ${goal}`;
+        $("timer-start-btn").classList.add("hidden");
+        $("timer-pause-btn").classList.remove("hidden");
+        $("timer-stop-btn").classList.remove("hidden");
+        timerInterval = setInterval(() => {
+          if (timerSecondsRemaining > 0) { timerSecondsRemaining--; updateTimerDisplay(); }
+          else timerComplete();
+        }, 1000);
+      }
+
+      function pauseTimer() {
+        if (!timerRunning) return;
+        timerRunning = false; clearInterval(timerInterval); playSynthesizedTone("warning");
+        $("timer-pause-btn").classList.add("hidden"); $("timer-start-btn").classList.remove("hidden");
+      }
+
+      function stopTimer() {
+        timerRunning = false; clearInterval(timerInterval); playSynthesizedTone("warning");
+        timerSecondsRemaining = getTimerSecondsForMode(); updateTimerDisplay();
+        $("timer-start-btn").classList.remove("hidden");
+        $("timer-pause-btn").classList.add("hidden"); $("timer-stop-btn").classList.add("hidden");
+        $("timer-active-subject").textContent = "Ready to Study";
+        $("timer-active-goal").textContent = "Select subject and begin focus clock";
+      }
+
+      function timerComplete() {
+        timerRunning = false; clearInterval(timerInterval); playSynthesizedTone("complete"); triggerConfettiBurst();
+        const xp = currentTimerMode === "pomo50" ? 40 : 20; AppState.points += xp;
+        const todayStr = new Date().toISOString().split('T')[0];
+        const hrs = currentTimerMode === "pomo50" ? 0.8 : 0.4;
+        const hEntry = AppState.studyHistory.find(h => h.date === todayStr);
+        if (hEntry) hEntry.hours += hrs; else AppState.studyHistory.push({ date: todayStr, hours: hrs });
+        triggerNotification(`Session finished! +${xp} SP`, `Superb focus! Studied ${Math.round(hrs * 60)} minutes successfully.`, "sports_score");
+        exitFocusMode(); stopTimer(); saveData();
+      }
+
+      function getTimerSecondsForMode() {
+        if (currentTimerMode === "pomo25") return 25 * 60;
+        if (currentTimerMode === "pomo50") return 50 * 60;
+        if (currentTimerMode === "custom") return (parseInt($("timer-custom-minutes").value) || 45) * 60;
+        return 25 * 60;
+      }
+
+      function enterFocusMode() { playSynthesizedTone("click"); $("focus-blocker-overlay").classList.replace("hidden", "flex"); document.documentElement.requestFullscreen().catch(() => {}); }
+      function exitFocusMode() { $("focus-blocker-overlay").classList.replace("flex", "hidden"); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+
+      function renderPlanner() {
+        const sb = $("planner-subjects-bar"); sb.innerHTML = "";
+        AppState.subjects.forEach(sub => {
+          const chs = AppState.chapters.filter(c => c.subId === sub.id), comp = chs.filter(c => c.completed).length;
+          const progress = chs.length > 0 ? Math.round((comp / chs.length) * 100) : 0;
+          const card = document.createElement("div");
+          card.className = "p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 flex flex-col justify-between shrink-0 w-44 hover:border-zinc-700 transition-all text-xs";
+          card.innerHTML = `<div class="flex items-center justify-between">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background-color: ${sub.color}"><span class="material-symbols-outlined text-sm">${sub.icon}</span></div>
+            <span class="px-1.5 py-0.5 bg-zinc-800 text-[9px] font-mono rounded text-zinc-400">${sub.priority}</span>
+          </div>
+          <div class="mt-4">
+            <h4 class="font-bold text-zinc-200 truncate">${sub.name}</h4>
+            <div class="w-full bg-zinc-800 h-1 rounded-full overflow-hidden mt-2"><div class="h-full rounded-full" style="width: ${progress}%; background-color: ${sub.color}"></div></div>
+            <div class="flex justify-between items-center text-[9px] text-zinc-500 font-mono mt-1"><span>Syllabus: ${progress}%</span><button onclick="deleteSubject('${sub.id}')" class="text-red-500 hover:text-red-400 cursor-pointer">Wipe</button></div>
+          </div>`;
+          sb.appendChild(card);
+        });
+        const tb = $("planner-chapters-table"); tb.innerHTML = "";
+        if (AppState.chapters.length === 0) {
+          tb.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-zinc-500 italic">No chapters in syllabus database yet.</td></tr>`;
+        } else {
+          AppState.chapters.forEach(ch => {
+            const sub = AppState.subjects.find(s => s.id === ch.subId) || { name: "General", color: "#4B5563" };
+            const tr = document.createElement("tr");
+            tr.className = "hover:bg-zinc-900/40 transition-all border-b border-zinc-850 text-xs";
+            tr.innerHTML = `<td class="p-3.5"><input type="checkbox" ${ch.completed ? 'checked' : ''} onclick="toggleChapterCompleted('${ch.id}')" class="accent-indigo-500 cursor-pointer" /></td>
+              <td class="p-3.5"><div class="font-bold text-zinc-200">${ch.name}</div><span class="text-[9px] font-mono px-1.5 py-0.5 rounded text-white mt-1 inline-block" style="background-color: ${sub.color}">${sub.name}</span></td>
+              <td class="p-3.5 font-mono text-[10px] text-zinc-400">${ch.difficulty}</td>
+              <td class="p-3.5"><div class="flex items-center gap-1.5"><span class="font-mono text-zinc-300 font-bold">${ch.revisionCount}</span><button onclick="incrementRevision('${ch.id}')" class="p-0.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-400 rounded cursor-pointer"><span class="material-symbols-outlined text-[10px] font-bold">add</span></button></div></td>
+              <td class="p-3.5"><div class="flex items-center gap-2"><input type="range" min="1" max="100" value="${ch.confidence}" onchange="changeConfidence('${ch.id}', this.value)" class="w-20 h-1 bg-zinc-800 rounded-lg accent-indigo-500 cursor-pointer" /><span class="font-mono font-bold text-zinc-300">${ch.confidence}%</span></div></td>
+              <td class="p-3.5 font-mono text-[10px] text-zinc-400">${ch.actHours.toFixed(1)}h / ${ch.estHours}h</td>
+              <td class="p-3.5 text-right"><button onclick="deleteChapter('${ch.id}')" class="p-1 text-red-500 hover:text-red-400 cursor-pointer"><span class="material-symbols-outlined text-sm">delete</span></button></td>`;
+            tb.appendChild(tr);
+          });
+        }
+        const sr = $("spaced-repetition-list"); sr.innerHTML = "";
+        if (AppState.spacedRepetition.length === 0) {
+          sr.innerHTML = `<p class="text-zinc-500 text-xs italic text-center py-4">No spaced repetition review items scheduled.</p>`;
+        } else {
+          AppState.spacedRepetition.forEach(item => {
+            const chapter = AppState.chapters.find(c => c.id === item.chId) || { name: "Deleted Chapter" };
+            const isOverdue = new Date(item.nextRevisionDate) < new Date() && item.status !== "Completed";
+            const card = document.createElement("div");
+            card.className = "flex justify-between items-center p-3 rounded-xl bg-zinc-900/60 border border-zinc-800/80 hover:border-zinc-700/60 text-xs";
+            card.innerHTML = `<div class="flex flex-col gap-0.5"><span class="font-bold text-zinc-200 truncate max-w-xs">${chapter.name}</span><span class="text-[9px] font-mono text-zinc-500">Review Due: ${item.nextRevisionDate} (${item.intervalDays}d interval)</span></div>
+              <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md font-mono text-[9px] ${isOverdue ? 'bg-red-500/10 text-red-400 border border-red-500/20' : 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'}">${isOverdue ? 'OVERDUE' : 'PENDING'}</span>
+              <button onclick="completeRevision('${item.id}')" class="px-2.5 py-1 bg-green-950/40 text-green-400 hover:bg-green-950 hover:text-green-300 border border-green-900/30 rounded-lg text-[10px] font-bold cursor-pointer transition-all">Review Done</button></div>`;
+            sr.appendChild(card);
+          });
+        }
+        const wg = $("weekly-grid-container"); wg.innerHTML = "";
+        AppState.weeklyPlanner.forEach(dayData => {
+          const col = document.createElement("div");
+          col.className = "flex flex-col gap-1 text-center bg-zinc-900/40 rounded-xl p-2 border border-zinc-850";
+          col.innerHTML = `<span class="text-[10px] font-mono font-bold text-zinc-500 uppercase pb-1.5 border-b border-zinc-800/60">${dayData.day}</span>`;
+          dayData.slots.forEach((subId, idx) => {
+            const subject = AppState.subjects.find(s => s.id === subId);
+            const slotBox = document.createElement("button");
+            slotBox.className = "h-8 rounded-lg text-[9px] font-bold truncate flex items-center justify-center border transition-all cursor-pointer";
+            if (subject) {
+              slotBox.style.backgroundColor = subject.color + "15"; slotBox.style.borderColor = subject.color + "40"; slotBox.style.color = subject.color;
+              slotBox.textContent = subject.name.substring(0, 4);
+            } else {
+              slotBox.className += " bg-zinc-950/20 border-zinc-850 hover:bg-zinc-900 text-zinc-600"; slotBox.textContent = "Empty";
+            }
+            slotBox.onclick = () => assignWeeklySlot(dayData.day, idx);
+            col.appendChild(slotBox);
+          });
+          wg.appendChild(col);
+        });
+      }
+
+      window.toggleChapterCompleted = (id) => {
+        const ch = AppState.chapters.find(c => c.id === id);
+        if (ch) {
+          ch.completed = !ch.completed;
+          if (ch.completed) {
+            AppState.points += 40; triggerNotification("Chapter Mastered! +40 SP", `Syllabus topic: ${ch.name} complete!`, "stars");
+            AppState.spacedRepetition.push({ id: "sr-" + Date.now(), chId: ch.id, nextRevisionDate: new Date(Date.now() + 86400000).toISOString().split('T')[0], intervalDays: 1, status: "Pending" });
+          }
+          saveData(); renderPlanner();
+        }
+      };
+
+      window.incrementRevision = (id) => { const ch = AppState.chapters.find(c => c.id === id); if (ch) { ch.revisionCount++; AppState.points += 15; saveData(); renderPlanner(); } };
+      window.changeConfidence = (id, val) => { const ch = AppState.chapters.find(c => c.id === id); if (ch) { ch.confidence = parseInt(val); saveData(); } };
+      window.deleteSubject = (id) => { if (confirm("Are you sure? This deletes the subject and chapters!")) { AppState.subjects = AppState.subjects.filter(s => s.id !== id); AppState.chapters = AppState.chapters.filter(c => c.subId !== id); saveData(); renderPlanner(); } };
+      window.deleteChapter = (id) => { AppState.chapters = AppState.chapters.filter(c => c.id !== id); saveData(); renderPlanner(); };
+
+      window.completeRevision = (id) => {
+        const item = AppState.spacedRepetition.find(sr => sr.id === id);
+        if (item) {
+          playSynthesizedTone("complete");
+          const list = [1, 3, 7, 15, 30], nextIdx = Math.min(list.length - 1, list.indexOf(item.intervalDays) + 1);
+          item.intervalDays = list[nextIdx];
+          item.nextRevisionDate = new Date(Date.now() + list[nextIdx] * 86400000).toISOString().split('T')[0];
+          AppState.points += 20; triggerNotification("Spaced Repetition success!", "Revision slot complete! +20 SP.", "loop");
+          saveData(); renderPlanner();
+        }
+      };
+
+      function assignWeeklySlot(day, slotIdx) {
+        let opts = `<option value="">Leave Empty</option>` + AppState.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        showModal(`Assign Time slot`, `
+          <div class="flex flex-col gap-3 text-xs">
+            <p class="text-zinc-400">Choose subject to assign to ${day} slot ${slotIdx + 1}:</p>
+            <select id="assign-slot-select" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-zinc-200">${opts}</select>
+            <button id="save-slot-btn" class="mt-4 px-4 py-2.5 bg-accent-base text-white rounded-xl font-bold cursor-pointer">Assign Slot</button>
+          </div>
+        `);
+        $("save-slot-btn").onclick = () => {
+          const dayData = AppState.weeklyPlanner.find(w => w.day === day);
+          if (dayData) { dayData.slots[slotIdx] = $("assign-slot-select").value; saveData(); closeModal(); renderPlanner(); }
+        };
+      }
+
+      function renderDiscipline() {
+        const tl = $("hub-tasks-list"); tl.innerHTML = "";
+        if (AppState.todos.length === 0) {
+          tl.innerHTML = `<p class="text-zinc-500 text-xs italic py-4 text-center">No tasks in backlog. Great discipline!</p>`;
+        } else {
+          AppState.todos.forEach(todo => {
+            const card = document.createElement("div");
+            card.className = `p-4 rounded-xl bg-zinc-900/60 border ${todo.completed ? 'border-zinc-800 opacity-60' : 'border-zinc-800 hover:border-zinc-700'} flex flex-col gap-2.5 text-xs`;
+            card.innerHTML = `<div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <input type="checkbox" ${todo.completed ? 'checked' : ''} onclick="toggleTodoCompleted('${todo.id}')" class="cursor-pointer" />
+                <div>
+                  <h4 class="font-bold text-zinc-200 ${todo.completed ? 'line-through text-zinc-500' : ''}">${todo.text}</h4>
+                  <span class="text-[9px] font-mono text-zinc-500">Deadline: ${todo.deadline} • Priority: ${todo.priority}</span>
+                </div>
+              </div>
+              <button onclick="deleteTodo('${todo.id}')" class="text-red-500 hover:text-red-400 cursor-pointer"><span class="material-symbols-outlined text-sm">delete</span></button>
+            </div>
+            ${todo.subtasks.length > 0 ? `<div class="flex flex-col gap-1.5 pl-7 border-l border-zinc-800">
+              ${todo.subtasks.map((st, idx) => `<div class="flex items-center gap-2 text-[10px] text-zinc-400">
+                <input type="checkbox" ${st.done ? 'checked' : ''} onclick="toggleSubtask('${todo.id}', ${idx})" class="scale-90 cursor-pointer" />
+                <span class="${st.done ? 'line-through text-zinc-600' : ''}">${st.text}</span>
+              </div>`).join('')}
+            </div>` : ''}`;
+            tl.appendChild(card);
+          });
+        }
+        const hl = $("hub-habits-list"); hl.innerHTML = "";
+        AppState.habits.forEach(hab => {
+          const card = document.createElement("div");
+          card.className = "flex items-center justify-between p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs";
+          card.innerHTML = `<div class="flex items-center gap-3">
+            <input type="checkbox" ${hab.completedToday ? 'checked' : ''} onclick="toggleHabitCompleted('${hab.id}')" class="cursor-pointer" />
+            <div>
+              <div class="font-bold text-zinc-200">${hab.name}</div>
+              <div class="text-[9px] text-zinc-500 font-mono mt-0.5">Active streak: ${hab.streak} Days</div>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-md font-mono text-[9px] bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 flex items-center gap-1"><span class="material-symbols-outlined text-[10px]">local_fire_department</span><span>Streak: ${hab.streak}d</span></span>`;
+          hl.appendChild(card);
+        });
+        if (AppState.sleepLogs.length > 0) {
+          const avg = AppState.sleepLogs.reduce((acc, l) => acc + l.hours, 0) / AppState.sleepLogs.length;
+          $("sleep-avg-value").textContent = avg.toFixed(1) + " Hours";
+          $("sleep-recommendation-text").textContent = avg >= 7.5 ? "Sufficient Sleep index. Bedtime target: 10:30 PM" : "Sleep deficit! Bedtime suggested: 10:00 PM";
+        }
+        const sl = $("sleep-logs-container"); sl.innerHTML = "";
+        if (AppState.sleepLogs.length === 0) {
+          sl.innerHTML = `<p class="text-zinc-500 text-[10px] italic py-4 text-center">No sleep entries logged.</p>`;
+        } else {
+          AppState.sleepLogs.forEach(log => {
+            const entry = document.createElement("div");
+            entry.className = "flex justify-between items-center p-2 rounded-lg bg-zinc-950/60 border border-zinc-850 text-[10px] font-mono";
+            entry.innerHTML = `<span class="text-zinc-400">${log.date} (${log.start}-${log.end})</span><span class="font-bold text-zinc-100">${log.hours.toFixed(1)} hrs</span>`;
+            sl.appendChild(entry);
+          });
+        }
+        const ml = $("macro-goals-list"); ml.innerHTML = "";
+        AppState.goals.forEach(goal => {
+          const pct = Math.min(100, Math.round((goal.current / goal.target) * 100));
+          const card = document.createElement("div");
+          card.className = "flex flex-col gap-2 p-3.5 bg-zinc-900/60 border border-zinc-800 rounded-xl text-xs";
+          card.innerHTML = `<div class="flex justify-between items-center text-zinc-300">
+            <span class="font-bold">${goal.text}</span><span class="text-[9px] font-mono uppercase bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-400">${goal.type}</span>
+          </div>
+          <div class="w-full bg-zinc-800 h-2 rounded-full overflow-hidden mt-1 relative"><div class="bg-accent-base h-full rounded-full" style="width: ${pct}%"></div></div>
+          <div class="flex justify-between items-center text-[10px] font-mono text-zinc-500"><span>Progress: ${pct}%</span><span>Ratio: ${goal.current} / ${goal.target}</span></div>`;
+          ml.appendChild(card);
+        });
+      }
+
+      window.toggleTodoCompleted = (id) => {
+        const t = AppState.todos.find(td => td.id === id);
+        if (t) {
+          t.completed = !t.completed;
+          if (t.completed) { AppState.points += 20; triggerNotification("Todo complete!", "Discipline task done! +20 SP", "task_alt"); }
+          saveData(); renderDiscipline();
+        }
+      };
+
+      window.deleteTodo = (id) => { AppState.todos = AppState.todos.filter(t => t.id !== id); saveData(); renderDiscipline(); };
+      window.toggleSubtask = (todoId, idx) => { const t = AppState.todos.find(td => td.id === todoId); if (t) { t.subtasks[idx].done = !t.subtasks[idx].done; saveData(); renderDiscipline(); } };
+
+      window.toggleHabitCompleted = (id) => {
+        const h = AppState.habits.find(hb => hb.id === id);
+        if (h) {
+          h.completedToday = !h.completedToday;
+          if (h.completedToday) { h.streak++; AppState.points += 10; triggerNotification("Habit secured!", `Excellent! Habit logged. +10 SP.`, "favorite"); }
+          else h.streak = Math.max(0, h.streak - 1);
+          saveData(); renderDiscipline();
+        }
+      };
+
+      let activeNoteId = "note-1";
+
+      function renderMaterial() {
+        const fd = $("flashcards-deck-list"); fd.innerHTML = "";
+        if (AppState.flashcards.length === 0) {
+          fd.innerHTML = `<p class="text-zinc-500 text-xs italic py-4 text-center">No active recall flashcards created.</p>`;
+        } else {
+          AppState.flashcards.forEach(card => {
+            const el = document.createElement("div");
+            el.className = "p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-zinc-700 transition-all text-xs flex flex-col justify-between h-32";
+            el.innerHTML = `<p class="text-zinc-300 font-semibold truncate-2-lines">${card.front}</p>
+              <div class="flex justify-between items-center mt-3 border-t border-zinc-800/60 pt-2.5 text-[10px] font-mono">
+                <button onclick="toggleFavoriteFlashcard('${card.id}')" class="text-yellow-500 hover:scale-110 transition-all cursor-pointer"><span class="material-symbols-outlined text-sm">${card.favorite ? 'star' : 'star_border'}</span></button>
+                <span class="text-zinc-500">Interval Box: ${card.box}</span>
+                <button onclick="deleteFlashcard('${card.id}')" class="text-red-500 hover:text-red-400 cursor-pointer">Wipe</button>
+              </div>`;
+            fd.appendChild(el);
+          });
+        }
+        const ns = $("notes-sidebar-list"); ns.innerHTML = "";
+        if (AppState.notes.length === 0) {
+          ns.innerHTML = `<p class="text-zinc-500 text-[11px] italic py-4 text-center">No syllabus notes logged.</p>`;
+        } else {
+          AppState.notes.forEach(note => {
+            const act = note.id === activeNoteId;
+            const card = document.createElement("button");
+            card.className = `p-3 rounded-xl border text-left w-full transition-all text-xs flex flex-col gap-1 cursor-pointer ${act ? 'bg-zinc-800 border-indigo-500/40 text-white' : 'bg-zinc-900/40 border-zinc-850 hover:bg-zinc-900 text-zinc-300'}`;
+            card.onclick = () => selectNote(note.id);
+            card.innerHTML = `<div class="flex justify-between items-center w-full">
+              <span class="font-bold truncate max-w-[130px]">${note.title}</span>
+              ${note.pinned ? '<span class="material-symbols-outlined text-[11px] text-yellow-500">push_pin</span>' : ''}
+            </div><span class="text-[9px] font-mono text-zinc-500">Folder: ${note.folder}</span>`;
+            ns.appendChild(card);
+          });
+        }
+        const activeNote = AppState.notes.find(n => n.id === activeNoteId);
+        if (activeNote) {
+          $("note-editor-title").textContent = activeNote.title; $("note-editor-textarea").value = activeNote.content;
+          $("note-markdown-preview").innerHTML = compileSimpleMarkdown(activeNote.content);
+          $("toggle-note-pin-btn").textContent = activeNote.pinned ? "Unpin" : "Pin";
+        } else {
+          $("note-editor-title").textContent = "No Note Selected"; $("note-editor-textarea").value = "";
+          $("note-markdown-preview").innerHTML = `<p class="text-zinc-500 italic">Select or create a study note to start drafting...</p>`;
+          $("toggle-note-pin-btn").textContent = "Pin";
+        }
+      }
+
+      function selectNote(id) { activeNoteId = id; renderMaterial(); }
+      window.toggleFavoriteFlashcard = (id) => { const fc = AppState.flashcards.find(f => f.id === id); if (fc) { fc.favorite = !fc.favorite; saveData(); renderMaterial(); } };
+      window.deleteFlashcard = (id) => { AppState.flashcards = AppState.flashcards.filter(f => f.id !== id); saveData(); renderMaterial(); };
+
+      function compileSimpleMarkdown(md) {
+        if (!md) return "";
+        return md.replace(/^# (.*$)/gim, '<h1>$1</h1>').replace(/^## (.*$)/gim, '<h2>$1</h2>')
+          .replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>').replace(/\*\*(.*)\*\*/gim, '<strong>$1</strong>')
+          .replace(/\*(.*)\*/gim, '<em>$1</em>').replace(/\`(.*)\`/gim, '<code>$1</code>')
+          .replace(/^-\s(.*$)/gim, '<ul><li>$1</li></ul>').replace(/\n/gim, '<br/>');
+      }
+
+      let activeQuizList = [], quizIndex = 0;
+
+      function launchQuizMode() {
+        activeQuizList = [...AppState.flashcards];
+        if (activeQuizList.length === 0) { alert("Please create at least one flashcard to launch Quiz Mode."); return; }
+        activeQuizList.sort(() => Math.random() - 0.5); quizIndex = 0;
+        $("quiz-active-panel").classList.remove("hidden"); renderQuizCard();
+      }
+
+      function renderQuizCard() {
+        const card = activeQuizList[quizIndex];
+        $("quiz-progress-text").textContent = `Card ${quizIndex + 1} of ${activeQuizList.length}`;
+        $("flashcard-text").textContent = card.front; $("flashcard-card").setAttribute("data-side", "front");
+      }
+
+      $("flashcard-card").onclick = () => {
+        const side = $("flashcard-card").getAttribute("data-side"), card = activeQuizList[quizIndex];
+        if (side === "front") { $("flashcard-text").textContent = card.back; $("flashcard-card").setAttribute("data-side", "back"); }
+        else { $("flashcard-text").textContent = card.front; $("flashcard-card").setAttribute("data-side", "front"); }
+      };
+
+      $$(".quiz-rate-btn").forEach(btn => {
+        btn.onclick = () => {
+          const card = activeQuizList[quizIndex];
+          if (btn.getAttribute("data-result") === "easy") card.box = Math.min(5, card.box + 1);
+          else card.box = Math.max(1, card.box - 1);
+          quizIndex++;
+          if (quizIndex < activeQuizList.length) renderQuizCard();
+          else {
+            $("quiz-active-panel").classList.add("hidden"); triggerNotification("Quiz Complete!", "Studied all flashcards.", "emoji_events");
+            saveData(); renderMaterial();
+          }
+        };
+      });
+
+      $("exit-quiz-btn").onclick = () => $("quiz-active-panel").classList.add("hidden");
+
+      function renderAnalytics() {
+        const chs = AppState.chapters, comp = chs.filter(c => c.completed).length, sysPercent = chs.length > 0 ? (comp / chs.length) : 0;
+        const avgConf = chs.length > 0 ? (chs.reduce((acc, c) => acc + c.confidence, 0) / chs.length) / 100 : 0.5;
+        const totHours = AppState.studyHistory.reduce((acc, h) => acc + h.hours, 0);
+        const avgSc = AppState.mockTests.length > 0 ? (AppState.mockTests.reduce((acc, t) => acc + t.score, 0) / AppState.mockTests.length) / 100 : 0.6;
+        let pred = (sysPercent * 0.4) + (avgConf * 0.3) + (avgSc * 0.3);
+        pred = Math.min(99.4, Math.max(45.0, pred * 100 + (totHours * 0.1)));
+        $("prediction-metric-percentage").textContent = pred.toFixed(1) + "%";
+        $("top-prediction").textContent = "Board Prediction: " + pred.toFixed(1) + "%";
+        $("pred-req-hours").textContent = `+${Math.max(0, Math.round(150 - totHours))} Hours of Study needed`;
+        $("pred-req-revisions").textContent = `+${Math.max(0, Math.round(15 - AppState.spacedRepetition.filter(sr => sr.status === 'Completed').length))} spaced repetition revisions`;
+        setTimeout(() => { drawDailyHoursChart(); drawSubjectPieChart(); drawIntensityHeatmap(); drawMockScoresTrend(); }, 50);
+        const mt = $("mock-tests-tbody"); mt.innerHTML = "";
+        if (AppState.mockTests.length === 0) {
+          mt.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-zinc-500 italic">No mock tests logged.</td></tr>`;
+        } else {
+          AppState.mockTests.forEach(test => {
+            const subject = AppState.subjects.find(s => s.id === test.subId) || { name: "General" };
+            const tr = document.createElement("tr");
+            tr.className = "hover:bg-zinc-900/30 text-xs border-b border-zinc-850";
+            tr.innerHTML = `<td class="p-3 font-semibold text-zinc-300">${subject.name}</td>
+              <td class="p-3 font-mono font-bold text-white">${test.score}/${test.total} (${Math.round((test.score / test.total) * 100)}%)</td>
+              <td class="p-3 text-zinc-500">${test.date}</td>
+              <td class="p-3 text-zinc-400 italic max-w-xs truncate">${test.mistakes}</td>
+              <td class="p-3 text-right"><button onclick="deleteMockTest('${test.id}')" class="text-red-500 hover:text-red-400 cursor-pointer">Wipe</button></td>`;
+            mt.appendChild(tr);
+          });
+        }
+      }
+
+      window.deleteMockTest = (id) => { AppState.mockTests = AppState.mockTests.filter(t => t.id !== id); saveData(); renderAnalytics(); };
+
+      function drawDailyHoursChart() {
+        const canvas = $("chart-daily-hours"), ctx = canvas.getContext("2d"), dpr = window.devicePixelRatio || 1;
+        canvas.width = canvas.parentElement.clientWidth * dpr; canvas.height = 192 * dpr; ctx.scale(dpr, dpr);
+        const w = canvas.width / dpr, h = canvas.height / dpr; ctx.clearRect(0, 0, w, h);
+        const ds = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(); d.setDate(d.getDate() - i); const dStr = d.toISOString().split('T')[0];
+          ds.push({ label: d.toLocaleDateString('en-US', { weekday: 'short' }), hours: (AppState.studyHistory.find(sh => sh.date === dStr) || { hours: 0 }).hours });
+        }
+        const ch = h - 40, bw = 24, spacing = (w - 40) / 7, max = Math.max(6, ...ds.map(d => d.hours));
+        ds.forEach((data, idx) => {
+          const bh = (data.hours / max) * (ch - 20), x = 30 + (idx * spacing), y = ch - bh;
+          ctx.fillStyle = "rgba(79, 70, 229, 0.25)"; ctx.strokeStyle = "rgba(79, 70, 229, 0.8)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.roundRect(x - bw / 2, y, bw, bh, [4, 4, 0, 0]); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#ffffff"; ctx.font = "bold 9px monospace"; ctx.textAlign = "center"; ctx.fillText(data.hours.toFixed(1) + "h", x, y - 6);
+          ctx.fillStyle = "#a1a1aa"; ctx.font = "9px system-ui"; ctx.fillText(data.label, x, ch + 16);
+        });
+      }
+
+      function drawSubjectPieChart() {
+        const canvas = $("chart-subject-pie"), ctx = canvas.getContext("2d"), dpr = window.devicePixelRatio || 1;
+        canvas.width = canvas.parentElement.clientWidth * dpr; canvas.height = 192 * dpr; ctx.scale(dpr, dpr);
+        const w = canvas.width / dpr, h = canvas.height / dpr; ctx.clearRect(0, 0, w, h);
+        const data = AppState.subjects.map(sub => {
+          return { name: sub.name, hours: AppState.chapters.filter(c => c.subId === sub.id).reduce((acc, c) => acc + c.actHours, 0), color: sub.color };
+        }).filter(d => d.hours > 0);
+        if (data.length === 0) {
+          ctx.fillStyle = "#71717a"; ctx.font = "italic 11px system-ui"; ctx.textAlign = "center"; ctx.fillText("Complete active study sessions to map allocation.", w / 2, h / 2); return;
+        }
+        const total = data.reduce((acc, d) => acc + d.hours, 0); let sa = 0; const cx = w / 2 - 40, cy = h / 2, r = 55;
+        data.forEach(slice => {
+          const angle = (slice.hours / total) * Math.PI * 2; ctx.fillStyle = slice.color; ctx.beginPath(); ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, r, sa, sa + angle); ctx.closePath(); ctx.fill(); sa += angle;
+        });
+        ctx.textAlign = "left";
+        data.forEach((slice, idx) => {
+          const lx = w / 2 + 50, ly = h / 2 - 40 + (idx * 16);
+          ctx.fillStyle = slice.color; ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#d4d4d8"; ctx.font = "9px monospace"; ctx.fillText(`${slice.name}: ${Math.round((slice.hours / total) * 100)}%`, lx + 12, ly + 3);
+        });
+      }
+
+      function drawIntensityHeatmap() {
+        const canvas = $("chart-intensity-heatmap"), ctx = canvas.getContext("2d"), dpr = window.devicePixelRatio || 1;
+        canvas.width = canvas.parentElement.clientWidth * dpr; canvas.height = 96 * dpr; ctx.scale(dpr, dpr);
+        const w = canvas.width / dpr, h = canvas.height / dpr; ctx.clearRect(0, 0, w, h);
+        const cols = 15, rows = 2, cs = 18, gap = 4, sx = (w - (cols * (cs + gap))) / 2, sy = (h - (rows * (cs + gap))) / 2;
+        for (let c = 0; c < cols; c++) {
+          for (let r = 0; r < rows; r++) {
+            const idx = (c * rows) + r, d = new Date(); d.setDate(d.getDate() - (29 - idx));
+            const hours = (AppState.studyHistory.find(sh => sh.date === d.toISOString().split('T')[0]) || { hours: 0 }).hours;
+            let color = "rgba(39, 39, 42, 0.4)";
+            if (hours > 4.0) color = "rgba(79, 70, 229, 0.95)";
+            else if (hours > 2.0) color = "rgba(79, 70, 229, 0.65)";
+            else if (hours > 0) color = "rgba(79, 70, 229, 0.3)";
+            ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(sx + (c * (cs + gap)), sy + (r * (cs + gap)), cs, cs, 3); ctx.fill();
+          }
+        }
+      }
+
+      function drawMockScoresTrend() {
+        const canvas = $("chart-mock-scores"), ctx = canvas.getContext("2d");
+        canvas.width = canvas.parentElement.clientWidth; canvas.height = 110;
+        const w = canvas.width, h = canvas.height; ctx.clearRect(0, 0, w, h);
+        const scs = AppState.mockTests.map(t => (t.score / t.total) * 100);
+        if (scs.length < 2) {
+          ctx.fillStyle = "#52525b"; ctx.font = "italic 10px monospace"; ctx.textAlign = "center"; ctx.fillText("Sufficient mock data needed to plot trend", w / 2, h / 2); return;
+        }
+        const padding = 15, step = (w - (padding * 2)) / (scs.length - 1);
+        ctx.strokeStyle = "rgba(16, 185, 129, 0.8)"; ctx.lineWidth = 2.5; ctx.beginPath();
+        scs.forEach((sc, idx) => {
+          const x = padding + (idx * step), y = h - padding - (sc / 100) * (h - (padding * 2));
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        scs.forEach((sc, idx) => {
+          const x = padding + (idx * step), y = h - padding - (sc / 100) * (h - (padding * 2));
+          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      function updateTimetableUI() {
+        const image = AppState.timetableImage;
+        const analysis = AppState.timetableAnalysis;
+
+        if (image) {
+          $("timetable-dropzone").classList.add("hidden");
+          $("timetable-preview-container").classList.remove("hidden");
+          $("timetable-preview-img").src = image;
+          $("clear-timetable-btn").classList.remove("hidden");
+        } else {
+          $("timetable-dropzone").classList.remove("hidden");
+          $("timetable-preview-container").classList.add("hidden");
+          $("timetable-preview-img").src = "";
+          $("clear-timetable-btn").classList.add("hidden");
+        }
+
+        if (analysis) {
+          $("timetable-analysis-empty").classList.add("hidden");
+          $("timetable-analysis-loading").classList.add("hidden");
+          $("timetable-analysis-text").classList.remove("hidden");
+          $("timetable-analysis-text").innerHTML = compileSimpleMarkdown(analysis);
+        } else {
+          $("timetable-analysis-text").classList.add("hidden");
+          $("timetable-analysis-loading").classList.add("hidden");
+          $("timetable-analysis-empty").classList.remove("hidden");
+        }
+      }
+
+      function setupTimetableActions() {
+        const fileInput = $("timetable-file-input");
+        const dropzone = $("timetable-dropzone");
+
+        if (!fileInput || !dropzone) return;
+
+        fileInput.onchange = (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          processTimetableFile(file);
+        };
+
+        dropzone.ondragover = (e) => {
+          e.preventDefault();
+          dropzone.classList.add("border-indigo-500", "bg-zinc-800/30");
+        };
+
+        dropzone.ondragleave = (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("border-indigo-500", "bg-zinc-800/30");
+        };
+
+        dropzone.ondrop = (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("border-indigo-500", "bg-zinc-800/30");
+          const file = e.dataTransfer.files[0];
+          if (file) processTimetableFile(file);
+        };
+
+        $("clear-timetable-btn").onclick = () => {
+          if (confirm("Are you sure you want to clear the uploaded timetable?")) {
+            AppState.timetableImage = "";
+            AppState.timetableAnalysis = "";
+            saveData();
+            updateTimetableUI();
+            triggerNotification("Timetable Cleared", "The timetable image was successfully deleted.", "delete");
+          }
+        };
+
+        $("change-timetable-btn").onclick = () => {
+          fileInput.click();
+        };
+
+        $("scan-timetable-btn").onclick = async () => {
+          if (!AppState.timetableImage) {
+            alert("Please upload a timetable image first!");
+            return;
+          }
+          if (!AppState.geminiKey) {
+            alert("Please set your secure Gemini API Key in Settings first.");
+            switchTab("settings");
+            return;
+          }
+
+          $("timetable-analysis-empty").classList.add("hidden");
+          $("timetable-analysis-text").classList.add("hidden");
+          $("timetable-analysis-loading").classList.remove("hidden");
+          $("scan-timetable-btn").disabled = true;
+
+          try {
+            const matches = AppState.timetableImage.match(/^data:([^;]+);base64,(.+)$/);
+            if (!matches) {
+              throw new Error("Invalid image format. Please re-upload.");
+            }
+            const mimeType = matches[1];
+            const base64Data = matches[2];
+
+            const apiKey = AppState.geminiKey;
+            const prompt = `You are an expert school/college timetable analyst. Analyze the uploaded timetable image and extract the following details cleanly:
+1. Complete list of period names, days, and timings.
+2. Tomorrow's high-priority periods (assuming today is the day of upload, analyze assuming tomorrow's date or based on a typical week schedule).
+3. Recommended priority homework, study preparations, and active revision categories for tomorrow's classes.
+Provide the response in clean, human-scannable markdown format with bold accents. Keep it humble, direct, and completely free of meta system descriptions or telemetry slop.`;
+
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [
+                  {
+                    parts: [
+                      { text: prompt },
+                      {
+                        inlineData: {
+                          mimeType: mimeType,
+                          data: base64Data
+                        }
+                      }
+                    ]
+                  }
+                ],
+                generationConfig: {
+                  temperature: 0.35,
+                  maxOutputTokens: 1200
+                }
+              })
+            });
+
+            const data = await res.json();
+            if (data.candidates && data.candidates[0].content.parts[0].text) {
+              AppState.timetableAnalysis = data.candidates[0].content.parts[0].text;
+              saveData();
+              triggerNotification("Timetable Scanned", "Your timetable has been successfully analyzed by Gemini.", "psychology");
+            } else {
+              throw new Error("Empty response or key configuration error from Gemini. Please verify your API Key.");
+            }
+          } catch (err) {
+            alert("Error scanning timetable image: " + err.message);
+          } finally {
+            $("scan-timetable-btn").disabled = false;
+            updateTimetableUI();
+          }
+        };
+      }
+
+      function processTimetableFile(file) {
+        if (!file.type.startsWith("image/")) {
+          alert("Selected file must be an image.");
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          alert("Image size must be smaller than 5MB.");
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          AppState.timetableImage = e.target.result;
+          AppState.timetableAnalysis = "";
+          saveData();
+          updateTimetableUI();
+          triggerNotification("Image Selected", "New timetable loaded successfully. You can now scan it.", "image");
+        };
+        reader.readAsDataURL(file);
+      }
+
+      const chatHistory = [];
+
+      function renderAI() {
+        updateTimetableUI();
+        const scr = $("ai-chat-messages-scroll"); scr.innerHTML = "";
+        if (chatHistory.length === 0) {
+          scr.innerHTML = `<div class="flex items-start gap-3 bg-zinc-900/40 p-3.5 rounded-xl border border-zinc-850">
+            <div class="w-7 h-7 rounded-lg bg-indigo-500 flex items-center justify-center text-white font-mono text-xs font-bold shrink-0">AI</div>
+            <div class="text-xs leading-relaxed text-zinc-300">Hello Board Scholar. I am your direct companion. Paste your secure API Key in Settings to launch, then choose an analytical action helper from the right, or type your query below.</div>
+          </div>`;
+          return;
+        }
+        chatHistory.forEach(msg => {
+          const user = msg.role === "user";
+          const box = document.createElement("div");
+          box.className = `flex items-start gap-3 p-3 rounded-xl border ${user ? 'bg-zinc-800/30 border-zinc-700/40 justify-end' : 'bg-zinc-900/40 border-zinc-850'}`;
+          box.innerHTML = `<div class="w-7 h-7 rounded-lg flex items-center justify-center text-white font-mono text-xs font-bold shrink-0 ${user ? 'bg-zinc-700 order-2' : 'bg-indigo-500 order-1'}">${user ? 'ME' : 'AI'}</div>
+            <div class="text-xs leading-relaxed text-zinc-300 ${user ? 'order-1 text-right' : 'order-2'} flex-1">${user ? msg.content : compileSimpleMarkdown(msg.content)}</div>`;
+          scr.appendChild(box);
+        });
+        scr.scrollTop = scr.scrollHeight;
+      }
+
+      async function sendChatQuery(customText = "") {
+        const apiKey = AppState.geminiKey;
+        if (!apiKey) { alert("Please set your secure Gemini API Key in Settings first."); switchTab("settings"); return; }
+        const query = customText || $("ai-chat-text-input").value.trim(); if (!query) return;
+        if (!customText) $("ai-chat-text-input").value = "";
+        chatHistory.push({ role: "user", content: query }); renderAI();
+        chatHistory.push({ role: "model", content: "..." }); renderAI();
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: query }] }], generationConfig: { temperature: 0.35, maxOutputTokens: 1000 } })
+          });
+          const data = await res.json(); chatHistory.pop();
+          if (data.candidates && data.candidates[0].content.parts[0].text) {
+            chatHistory.push({ role: "model", content: data.candidates[0].content.parts[0].text });
+          } else { chatHistory.push({ role: "model", content: "I am having trouble processing that request. Please check your API key." }); }
+        } catch (err) { chatHistory.pop(); chatHistory.push({ role: "model", content: "Network error fetching Gemini payload: " + err.message }); }
+        renderAI();
+      }
+
+      function runAIActionCard(actionType) {
+        let prompt = "";
+        if (actionType === "plan") prompt = `I am preparing for Board Exams. Here is my current syllabus subjects list: ${JSON.stringify(AppState.subjects)}. And syllabus chapters progress stats: ${JSON.stringify(AppState.chapters)}. Generate an optimized, discipline-centered weekly timetable. Give no motivational quotes. Give highly structured, clean timetable guidelines.`;
+        else if (actionType === "explain") prompt = `Analyze this physics chapter topic: "Electricity & Currents" (Electric resistance, Ohm's law). Give me an intuitive active recall summary explaining the concept using daily analogies, keeping focus high.`;
+        else if (actionType === "quiz") prompt = `Create a 5-question multiple choice active-recall conceptual quiz with solutions on Mathematics (Quadratic Equations). Focus purely on testing concepts and diagnostic analysis.`;
+        else if (actionType === "cards") prompt = `Extract 4 critical active recall Q&A flashcards for the chapter: "Chemical Reactions". Return them in clear front/back styling without generic preamble lines.`;
+        else if (actionType === "doubts") prompt = `Help me solve this study doubt: "Why is the heating coil of an electric heater made of alloy (Nichrome) rather than pure metal?" Keep explanation concise, technical and crisp.`;
+        else if (actionType === "nudge") prompt = `I studied 42 minutes less than my average daily targets today. Give me a direct, humble, discipline-based productivity nudge. Analyze my statistics without fake motivational quotes. Move a subject to improve consistency.`;
+        sendChatQuery(prompt);
+      }
+
+      function renderSettings() {
+        $("settings-gemini-key").value = AppState.geminiKey || "";
+        $("settings-firebase-rtdb-url").value = AppState.firebaseUrl || "";
+        $("settings-firebase-apikey").value = AppState.firebaseApiKey || "";
+        const status = $("firebase-sync-status");
+        if (syncEnabled) { status.textContent = "CONNECTED & SYNCHRONIZED"; status.className = "text-green-400 font-bold text-xs"; }
+        else { status.textContent = "DISCONNECTED (OFFLINE)"; status.className = "text-zinc-500 text-xs"; }
+        $$(".theme-preset-btn").forEach(btn => {
+          const act = btn.getAttribute("data-theme") === AppState.theme;
+          btn.classList.toggle("bg-indigo-600/30", act); btn.classList.toggle("border-indigo-500", act); btn.classList.toggle("text-white", act);
+        });
+      }
+
+      $$(".theme-preset-btn").forEach(btn => btn.onclick = () => { AppState.theme = btn.getAttribute("data-theme"); initThemeAndAccent(); saveData(false); renderSettings(); });
+
+      $("save-firebase-settings-btn").onclick = () => {
+        AppState.firebaseUrl = $("settings-firebase-rtdb-url").value.trim();
+        AppState.firebaseApiKey = $("settings-firebase-apikey").value.trim();
+        saveData(false); initFirebase(); renderSettings();
+      };
+
+      function initFirebase() {
+        if (!AppState.firebaseUrl || !AppState.firebaseApiKey) { syncEnabled = false; return; }
+        try {
+          const cfg = { apiKey: AppState.firebaseApiKey, databaseURL: AppState.firebaseUrl, projectId: "studyyy" };
+          firebaseApp = initializeApp(cfg); firebaseDb = getDatabase(firebaseApp); syncEnabled = true;
+          get(child(ref(firebaseDb), "studyos_db/data")).then(snap => {
+            if (snap.exists()) {
+              const rem = snap.val();
+              if (rem.points > AppState.points) { AppState = rem; saveData(false); renderCurrentTab(); triggerNotification("Cloud Synced", "Successfully imported latest remote Realtime Database state", "cloud_done"); }
+            } else syncToFirebase();
+          }).catch(err => console.warn("RTDB Permission error. Check rules.", err));
+        } catch (e) { console.error("Firebase init failure", e); syncEnabled = false; }
+      }
+
+      function syncToFirebase() {
+        if (!syncEnabled || !firebaseDb) return;
+        try { set(ref(firebaseDb, "studyos_db/data"), AppState).catch(err => console.warn("Firebase save rejected", err)); }
+        catch (e) { console.warn("RTDB sync skipped", e); }
+      }
+
+      function setupGlobalActions() {
+        $("modal-close-btn").onclick = closeModal;
+        $("notification-close-btn").onclick = () => { $("notification-banner").style.transform = "translateY(-120%)"; $("notification-banner").style.opacity = "0"; };
+        $("global-search-btn").onclick = runGlobalSearch;
+        $("global-search-input").onkeypress = (e) => { if (e.key === 'Enter') runGlobalSearch(); };
+        $("close-search-btn").onclick = () => $("search-results-section").classList.add("hidden");
+        $("timer-start-btn").onclick = startTimer; $("timer-pause-btn").onclick = pauseTimer; $("timer-stop-btn").onclick = stopTimer;
+        $("enter-focus-btn").onclick = enterFocusMode; $("focus-pause-btn").onclick = pauseTimer; $("focus-exit-btn").onclick = exitFocusMode;
+        $("test-sound-chime-btn").onclick = () => playSynthesizedTone("complete");
+        $("note-editor-textarea").oninput = (e) => {
+          const activeNote = AppState.notes.find(n => n.id === activeNoteId);
+          if (activeNote) { activeNote.content = e.target.value; $("note-markdown-preview").innerHTML = compileSimpleMarkdown(e.target.value); saveData(); }
+        };
+        document.onkeydown = (e) => { if (e.key === "Escape") exitFocusMode(); };
+        $("add-timeline-item-btn").onclick = showAddTimelineModal; $("add-subject-btn").onclick = showAddSubjectModal;
+        $("add-chapter-btn").onclick = showAddChapterModal; $("add-task-btn").onclick = showAddTaskModal;
+        $("add-habit-btn").onclick = showAddHabitModal; $("add-sleep-log-btn").onclick = showAddSleepLogModal;
+        $("add-goal-btn").onclick = showAddGoalModal; $("add-flashcard-btn").onclick = showAddFlashcardModal;
+        $("add-mock-test-btn").onclick = showAddMockTestModal; $("add-weekly-block-btn").onclick = () => switchTab("planner");
+        $$(".ai-cmd-btn").forEach(btn => btn.onclick = () => runAIActionCard(btn.getAttribute("data-cmd")));
+        $("send-ai-chat-btn").onclick = () => sendChatQuery();
+        $("ai-chat-text-input").onkeypress = (e) => { if (e.key === 'Enter') sendChatQuery(); };
+        $("clear-ai-chat-btn").onclick = () => { chatHistory.length = 0; renderAI(); };
+        $("export-json-btn").onclick = exportJSONData; $("import-json-file").onchange = importJSONData; $("wipe-local-data-btn").onclick = wipeAllData;
+        $("toggle-sound-btn").onclick = () => {
+          if (audioCtx) {
+            if (audioCtx.state === 'suspended') { audioCtx.resume(); $("toggle-sound-btn").textContent = "MUTE SOUND"; }
+            else { audioCtx.suspend(); $("toggle-sound-btn").textContent = "UNMUTE SOUND"; }
+          }
+        };
+        $$("#timer-mode-presets button").forEach(btn => {
+          btn.onclick = () => {
+            $$("#timer-mode-presets button").forEach(b => b.classList.remove("active", "bg-zinc-800"));
+            btn.classList.add("active", "bg-zinc-800"); currentTimerMode = btn.getAttribute("data-mode");
+            $("custom-duration-box").classList.toggle("hidden", currentTimerMode !== "custom");
+            timerSecondsRemaining = getTimerSecondsForMode(); updateTimerDisplay();
+          };
+        });
+        $("settings-gemini-key").onchange = (e) => { AppState.geminiKey = e.target.value.trim(); saveData(false); };
+        if ($("print-reports-btn")) $("print-reports-btn").onclick = () => window.print();
+        setupTimetableActions();
+      }
+
+      const createInput = (id, label, type, placeholder, val = "") => `
+        <div class="flex flex-col gap-1 text-left">
+          <label class="text-[10px] uppercase font-mono text-zinc-400">${label}</label>
+          <input type="${type}" id="${id}" placeholder="${placeholder}" value="${val}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white" />
+        </div>
+      `;
+
+      function showAddTimelineModal() {
+        if (AppState.subjects.length === 0) {
+          alert("Please add at least one subject to your syllabus (in the Syllabus/Planner tab) first!");
+          switchTab("planner");
+          return;
+        }
+        showModal("Plan Daily Time Block", `
+          <div class="flex flex-col gap-3 text-xs">
+            ${createInput("form-tl-time", "Study Slot Time", "text", "e.g., 05:30 PM")}
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] uppercase font-mono text-zinc-400">Select Subject</label>
+              <select id="form-tl-sub" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+                ${AppState.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+              </select>
+            </div>
+            ${createInput("form-tl-dur", "Duration (Minutes)", "number", "60", 60)}
+            ${createInput("form-tl-task", "Specific Task objective", "text", "e.g., Solve Ohm's numerical sheet")}
+            <button id="form-tl-submit" class="mt-3 px-4 py-2.5 bg-accent-base text-white rounded-xl font-bold cursor-pointer">Add Study Block</button>
+          </div>
+        `);
+        $("form-tl-submit").onclick = () => {
+          AppState.timeline.push({ id: "t-" + Date.now(), time: $("form-tl-time").value || "04:00 PM", subId: $("form-tl-sub").value, duration: parseInt($("form-tl-dur").value) || 60, status: "Upcoming", task: $("form-tl-task").value || "Practice syllabus assignment" });
+          saveData(); closeModal(); renderDashboard();
+        };
+      }
+
+      function showAddSubjectModal() {
+        showModal("Add Subject to Syllabus", `
+          <div class="flex flex-col gap-3 text-xs">
+            ${createInput("form-sub-name", "Subject Name", "text", "e.g., Chemistry")}
+            ${createInput("form-sub-color", "Accent Color", "color", "", "#4F46E5")}
+            <button id="form-sub-submit" class="mt-3 px-4 py-2.5 bg-accent-base text-white rounded-xl font-bold cursor-pointer">Add Subject</button>
+          </div>
+        `);
+        $("form-sub-submit").onclick = () => {
+          const name = $("form-sub-name").value.trim();
+          if (name) AppState.subjects.push({ id: "sub-" + Date.now(), name, color: $("form-sub-color").value, icon: "menu_book", priority: "Medium", difficulty: "Medium" });
+          saveData(); closeModal(); renderPlanner();
+        };
+      }
+
+      function showAddChapterModal() {
+        if (AppState.subjects.length === 0) {
+          alert("Please add at least one subject to your syllabus (in the Syllabus/Planner tab) first!");
+          return;
+        }
+        showModal("Add Chapter to Tracker", `
+          <div class="flex flex-col gap-3 text-xs">
+            ${createInput("form-ch-name", "Chapter Title", "text", "e.g., Trigonometry Mechanics")}
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] uppercase font-mono text-zinc-400">Subject Category</label>
+              <select id="form-ch-sub" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+                ${AppState.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+              </select>
+            </div>
+            ${createInput("form-ch-est", "Estimated Hours Needed", "number", "8", 8)}
+            <button id="form-ch-submit" class="mt-3 px-4 py-2.5 bg-accent-base text-white rounded-xl font-bold cursor-pointer">Add Syllabus Chapter</button>
+          </div>
+        `);
+        $("form-ch-submit").onclick = () => {
+          const name = $("form-ch-name").value.trim();
+          if (name) AppState.chapters.push({ id: "ch-" + Date.now(), subId: $("form-ch-sub").value, name, completed: false, difficulty: "Medium", revisionCount: 0, confidence: 40, estHours: parseInt($("form-ch-est").value) || 8, actHours: 0 });
+          saveData(); closeModal(); renderPlanner();
+        };
+      }
+
+      function showAddTaskModal() {
+        showModal("Add Task to Discipline Hub", `
+          <div class="flex flex-col gap-3 text-xs">
+            ${createInput("form-todo-text", "Task Details", "text", "e.g., Complete chemistry lab book")}
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] uppercase font-mono text-zinc-400">Priority Level</label>
+              <select id="form-todo-prio" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+                <option>High</option><option>Medium</option><option>Low</option>
+              </select>
+            </div>
+            ${createInput("form-todo-date", "Due Deadline Date", "date", "")}
+            <button id="form-todo-submit" class="mt-3 px-4 py-2.5 bg-accent-base text-white rounded-xl font-bold cursor-pointer">Save Task</button>
+          </div>
+        `);
+        $("form-todo-submit").onclick = () => {
+          const text = $("form-todo-text").value.trim();
+          if (text) AppState.todos.push({ id: "todo-" + Date.now(), text, priority: $("form-todo-prio").value, deadline: $("form-todo-date").value || new Date().toISOString().split('T')[0], completed: false, subtasks: [] });
+          saveData(); closeModal(); renderDiscipline();
+        };
+      }
+
+      function showAddHabitModal() {
+        showModal("Track Custom Habit", `
+          <div class="flex flex-col gap-3 text-xs">
+            ${createInput("form-hab-name", "Habit Title", "text", "e.g., Drink water 3L")}
+            <button id="form-hab-submit" class="mt-3 px-4 py-2.5 bg-accent-base text-white rounded-xl font-bold cursor-pointer">Save Habit</button>
+          </div>
+        `);
+        $("form-hab-submit").onclick = () => {
+          const name = $("form-hab-name").value.trim();
+          if (name) AppState.habits.push({ id: "hab-" + Date.now(), name, completedToday: false, streak: 0 });
+          saveData(); closeModal(); renderDiscipline();
+        };
+      }
+
+      function showAddSleepLogModal() {
+        showModal("Record Sleep Quality", `
+          <div class="flex flex-col gap-3 text-xs">
+            ${createInput("form-sl-start", "Bedtime Start", "time", "", "22:30")}
+            ${createInput("form-sl-end", "Waking Time End", "time", "", "06:30")}
+            <button id="form-sl-submit" class="mt-3 px-4 py-2.5 bg-accent-base text-white rounded-xl font-bold cursor-pointer">Log Sleep</button>
+          </div>
+        `);
+        $("form-sl-submit").onclick = () => {
+          const start = $("form-sl-start").value, end = $("form-sl-end").value;
+          const sTime = new Date(`2000-01-01T${start}:00`); let eTime = new Date(`2000-01-01T${end}:00`);
+          if (eTime < sTime) eTime.setDate(eTime.getDate() + 1);
+          AppState.sleepLogs.push({ id: "sl-" + Date.now(), date: new Date().toISOString().split('T')[0], start, end, hours: (eTime.getTime() - sTime.getTime()) / 3600000 });
+          saveData(); closeModal(); renderDiscipline();
+        };
+      }
+
+      function showAddGoalModal() {
+        showModal("Add Study Target Goal", `
+          <div class="flex flex-col gap-3 text-xs">
+            ${createInput("form-g-text", "Goal Objective", "text", "e.g., Study 30 hours this week")}
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] uppercase font-mono text-zinc-400">Category Type</label>
+              <select id="form-g-type" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+                <option>Daily</option><option>Weekly</option><option>Monthly</option>
+              </select>
+            </div>
+            ${createInput("form-g-target", "Target Value", "number", "10", 10)}
+            <button id="form-g-submit" class="mt-3 px-4 py-2.5 bg-accent-base text-white rounded-xl font-bold cursor-pointer">Add Target Goal</button>
+          </div>
+        `);
+        $("form-g-submit").onclick = () => {
+          const text = $("form-g-text").value.trim();
+          if (text) AppState.goals.push({ id: "g-" + Date.now(), text, type: $("form-g-type").value, current: 0, target: parseFloat($("form-g-target").value) || 10 });
+          saveData(); closeModal(); renderDiscipline();
+        };
+      }
+
+      function showAddFlashcardModal() {
+        showModal("Create Flashcard", `
+          <div class="flex flex-col gap-3 text-xs">
+            ${createInput("form-fc-front", "Front Prompt / Question", "text", "e.g., What is Ohm's Law formula?")}
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] uppercase font-mono text-zinc-400">Back Answer / Explanation</label>
+              <textarea id="form-fc-back" placeholder="e.g., V = I * R" class="w-full h-20 bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-white resize-none"></textarea>
+            </div>
+            <button id="form-fc-submit" class="mt-3 px-4 py-2.5 bg-accent-base text-white rounded-xl font-bold cursor-pointer">Save Card</button>
+          </div>
+        `);
+        $("form-fc-submit").onclick = () => {
+          const front = $("form-fc-front").value.trim(), back = $("form-fc-back").value.trim();
+          if (front && back) AppState.flashcards.push({ id: "fc-" + Date.now(), front, back, favorite: false, box: 1 });
+          saveData(); closeModal(); renderMaterial();
+        };
+      }
+
+      function showAddMockTestModal() {
+        if (AppState.subjects.length === 0) {
+          alert("Please add at least one subject to your syllabus (in the Syllabus/Planner tab) first!");
+          return;
+        }
+        showModal("Log Mock Test Result", `
+          <div class="flex flex-col gap-3 text-xs">
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] uppercase font-mono text-zinc-400">Select Subject Category</label>
+              <select id="form-mock-sub" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white">
+                ${AppState.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+              </select>
+            </div>
+            ${createInput("form-mock-score", "Scored Marks", "number", "80", 80)}
+            ${createInput("form-mock-total", "Total Marks", "number", "100", 100)}
+            ${createInput("form-mock-mistakes", "Key Mistakes committed", "text", "e.g., Silly arithmetic calculations errors")}
+            <button id="form-mock-submit" class="mt-3 px-4 py-2.5 bg-accent-base text-white rounded-xl font-bold cursor-pointer">Log Exam Score</button>
+          </div>
+        `);
+        $("form-mock-submit").onclick = () => {
+          AppState.mockTests.push({ id: "mock-" + Date.now(), subId: $("form-mock-sub").value, score: parseInt($("form-mock-score").value) || 80, total: parseInt($("form-mock-total").value) || 100, date: new Date().toISOString().split('T')[0], mistakes: $("form-mock-mistakes").value.trim() || "Calculation limits" });
+          saveData(); closeModal(); renderAnalytics();
+        };
+      }
+
+      function runGlobalSearch() {
+        const query = $("global-search-input").value.trim().toLowerCase(); if (!query) return;
+        const results = [];
+        AppState.notes.forEach(note => {
+          if (note.title.toLowerCase().includes(query) || note.content.toLowerCase().includes(query)) {
+            results.push({ type: "Note", title: note.title, desc: `In Folder: ${note.folder}`, action: () => { switchTab("material"); selectNote(note.id); } });
+          }
+        });
+        AppState.chapters.forEach(ch => {
+          if (ch.name.toLowerCase().includes(query)) {
+            results.push({ type: "Chapter", title: ch.name, desc: `Confidence level: ${ch.confidence}%`, action: () => switchTab("planner") });
+          }
+        });
+        AppState.todos.forEach(todo => {
+          if (todo.text.toLowerCase().includes(query)) {
+            results.push({ type: "Task", title: todo.text, desc: `Deadline: ${todo.deadline}`, action: () => switchTab("discipline") });
+          }
+        });
+        const list = $("search-results-list"); list.innerHTML = "";
+        $("search-results-section").classList.remove("hidden");
+        if (results.length === 0) {
+          list.innerHTML = `<p class="text-zinc-500 text-xs italic col-span-2 text-center py-4">No results matching your query found.</p>`;
+        } else {
+          results.forEach(res => {
+            const card = document.createElement("button");
+            card.className = "p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-indigo-500/40 text-left transition-all text-xs cursor-pointer";
+            card.onclick = () => { res.action(); $("search-results-section").classList.add("hidden"); $("global-search-input").value = ""; };
+            card.innerHTML = `<div class="flex justify-between items-center w-full">
+              <span class="font-bold text-zinc-200">${res.title}</span><span class="px-1.5 py-0.5 bg-zinc-800 rounded font-mono text-[9px] text-zinc-500 uppercase">${res.type}</span>
+            </div><p class="text-[10px] text-zinc-500 mt-1 font-mono">${res.desc}</p>`;
+            list.appendChild(card);
+          });
+        }
+      }
+
+      function exportJSONData() {
+        const s = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(AppState));
+        const el = document.createElement("a"); el.setAttribute("href", s); el.setAttribute("download", `studyos_backup_${new Date().toISOString().split('T')[0]}.json`);
+        document.body.appendChild(el); el.click(); el.remove();
+      }
+
+      function importJSONData(e) {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            if (parsed.points !== undefined) {
+              AppState = parsed; saveData(); initThemeAndAccent(); renderCurrentTab();
+              triggerNotification("Database Restored", "All files and syllabus tracking successfully imported.", "cloud_done");
+            }
+          } catch (err) { alert("Error parsing JSON schema file template."); }
+        };
+        reader.readAsText(file);
+      }
+
+      function wipeAllData() {
+        if (confirm("CRITICAL WARNING: This permanently wipes all data. Proceed?")) {
+          localStorage.removeItem("studyos_data"); AppState = { ...DEFAULT_SEEDS }; saveData(false); initApp();
+        }
+      }
+
+      window.onload = () => initApp();
+    </script>
+  </body>
+</html>
